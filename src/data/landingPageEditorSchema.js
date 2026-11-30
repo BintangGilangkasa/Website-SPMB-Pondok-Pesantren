@@ -1,6 +1,7 @@
 // Section IDs and field keys follow landingPageData and the full-draft API payload.
 export const SECTION_LIST = [
   { id: 'institution', title: 'Identitas pesantren', description: 'Nama, kontak, dan alamat yang tampil di header serta footer.' },
+  { id: 'features', title: 'Visibilitas fitur', description: 'Pilih bagian website yang ingin ditampilkan ke pengunjung.' },
   { id: 'hero', title: 'Bagian pembuka', description: 'Judul penerimaan, ringkasan, dan tombol utama.' },
   { id: 'about', title: 'Profil pesantren', description: 'Cerita singkat dan foto profil.' },
   { id: 'educationList', title: 'Program pendidikan', description: 'Jenjang dan program yang tersedia.' },
@@ -13,6 +14,16 @@ export const SECTION_LIST = [
 ];
 
 export const FIELD_CONFIG = {
+  features: [
+    { key: 'about', label: 'Profil pesantren', type: 'toggle' },
+    { key: 'educationList', label: 'Program pendidikan', type: 'toggle' },
+    { key: 'offerings', label: 'Jalur penerimaan', type: 'toggle' },
+    { key: 'registration', label: 'Jadwal dan alur pendaftaran', type: 'toggle' },
+    { key: 'requirements', label: 'Persyaratan dan biaya', type: 'toggle' },
+    { key: 'environments', label: 'Fasilitas', type: 'toggle' },
+    { key: 'faqs', label: 'Pertanyaan umum', type: 'toggle' },
+    { key: 'contact', label: 'Kontak sekretariat', type: 'toggle' },
+  ],
   institution: [
     { key: 'name', label: 'Nama pesantren', required: true },
     { key: 'tagline', label: 'Semboyan' },

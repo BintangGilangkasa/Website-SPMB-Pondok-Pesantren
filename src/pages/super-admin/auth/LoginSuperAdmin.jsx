@@ -1,60 +1,64 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Mail, ArrowRight, CheckCircle2, ArrowLeft } from 'lucide-react';
-import LogoIcon from '../../../assets/icons/tki.svg'
-import { AuthAlert, Button, PasswordInput } from '@/components/ui';
-import { useAuth } from '../../../context/useAuth';
-import { getPostLoginPath } from '../../../utils/authRedirect';
+import logo from '@/assets/icons/tki.svg';
+import { AuthSplitLayout } from '@/components/auth';
+import { AuthAlert, Button, Input, PasswordInput } from '@/components/ui';
+import { useAuth } from '@/hooks/useAuth';
+import { getPostLoginPath } from '@/utils/authRedirect';
+
+const superAdminFeatures = [
+  { title: 'Tenant dan institusi', description: 'Kelola organisasi serta status layanan setiap tenant.' },
+  { title: 'Pengguna dan akses', description: 'Atur akun platform dan hak akses administrator.' },
+  { title: 'Pemantauan platform', description: 'Tinjau transaksi, aktivitas, dan konfigurasi sistem.' },
+];
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginSuperAdmin() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const [isForgotMode, setIsForgotMode] = useState(false)
-  
+  const [isForgotMode, setIsForgotMode] = useState(false);
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSent, setResetSent] = useState(false);
+  const [isResetLoading, setIsResetLoading] = useState(false);
 
-  const [ResetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false)
-  const [isResetLoading, setIsResetLoading] = useState(false)
-
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!formData.email.trim() || !formData.password.trim()) {
-      setErrorMsg('Kredensial Super Admin wajib diisi.');
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    if (!emailPattern.test(formData.email.trim()) || !formData.password.trim()) {
+      setErrorMsg('Masukkan email administrator yang valid dan kata sandi.');
       return;
     }
 
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      login({ name: 'Super Admin TKI', email: formData.email, role: 'super_admin' });
+      login({ name: 'Super Admin TKI', email: formData.email.trim(), role: 'super_admin' });
       navigate(getPostLoginPath(location, '/super-admin/dashboard'), { replace: true });
     }, 800);
   };
 
-  const HandleResetRequest = (e) => {
-    e.preventDefault();
-    if(!ResetEmail.trim()) {
-      setErrorMsg("Masukkan email administrator yang terdaftar.")
-      return  ;
-    } 
+  const handleResetRequest = (event) => {
+    event.preventDefault();
+    if (!emailPattern.test(resetEmail.trim())) {
+      setErrorMsg('Masukkan email administrator yang valid.');
+      return;
+    }
 
     setIsResetLoading(true);
     setTimeout(() => {
       setIsResetLoading(false);
       setErrorMsg('');
-      setResetSent(true)
+      setResetSent(true);
     }, 800);
   };
 
-  // Fungsi Beralih Mode
   const switchToForgotMode = () => {
     setIsForgotMode(true);
-    setResetEmail(formData.email); // Otomatis isi jika user sudah mengetik email di login
+    setResetEmail(formData.email);
     setResetSent(false);
     setErrorMsg('');
   };
@@ -66,194 +70,131 @@ export default function LoginSuperAdmin() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-sidebar-deep-super-admin flex flex-col justify-between p-6 font-sans text-ink-super-admin relative overflow-hidden">
-      {/* Accent Glow */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 bg-primary-super-admin/20 rounded-full blur-3xl pointer-events-none" />
+    <AuthSplitLayout
+      brand="SPMB"
+      brandDetail="Super Admin Platform"
+      brandIcon={ShieldCheck}
+      brandImage={logo}
+      brandImageAlt="Logo PT TKI"
+      eyebrow="AKSES PLATFORM"
+      title={isForgotMode ? 'Pulihkan kata sandi' : 'Selamat datang kembali'}
+      description={isForgotMode ? 'Masukkan email administrator untuk menerima instruksi pemulihan akses.' : 'Masuk ke console untuk mengelola tenant dan layanan platform SPMB.'}
+      panelEyebrow="CONSOLE PLATFORM"
+      panelTitle="Kendali platform dari satu tempat."
+      panelDescription="Kelola akses dan layanan lintas institusi dengan ringkasan operasional yang terpusat."
+      features={superAdminFeatures}
+      footer="PT Teknologi Kartu Indonesia"
+    >
+      <AuthAlert type="error" message={errorMsg} />
 
-      {/* Top Identifier */}
-      <div className="max-w-md w-full mx-auto flex items-center justify-between text-sidebar-foreground-super-admin z-10">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-white/10 border border-sidebar-active-border-super-admin/30 text-sidebar-foreground-super-admin">
-          <ShieldCheck className="w-3.5 h-3.5 text-secondary-super-admin" />
-          Otoritas Pusat
-        </span>
-      </div>
+      {!isForgotMode ? (
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <Input
+            name="super-admin-email"
+            label="Email administrator platform"
+            type="email"
+            autoComplete="username"
+            required
+            value={formData.email}
+            onChange={(event) => {
+              setFormData((current) => ({ ...current, email: event.target.value }));
+              if (errorMsg) setErrorMsg('');
+            }}
+            placeholder="superadmin@tki.co.id"
+            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+          />
 
-      {/* Centered Card */}
-      <div className="max-w-md w-full mx-auto my-auto py-6 z-10">
-        <div className="bg-surface-super-admin rounded-3xl border border-sidebar-border-super-admin/30 shadow-2xl p-7 sm:p-9 space-y-6">
-          {/* Header Logo & Judul Dinamis */}
-          <div className="text-center space-y-2.5">
-            <div className="w-12 h-12 rounded-2xl bg-sidebar-muted-super-admin flex items-center justify-center mx-auto shadow-sm border border-sidebar-active-border-super-admin/30 p-2.5">
-              <img src={LogoIcon} alt="Logo PT TKI" className="w-full h-full object-contain" />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="super-admin-password" className="text-sm font-semibold text-ink-super-admin">Kata sandi</label>
+              <button
+                type="button"
+                onClick={switchToForgotMode}
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-primary-super-admin hover:bg-surface-accent-super-admin hover:text-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+              >
+                Lupa sandi?
+              </button>
             </div>
-
-            {!isForgotMode ? (
-              <div>
-                <h1 className="text-xl font-sans font-bold text-ink-super-admin">
-                  Super Admin SPMB
-                </h1>
-                <p className="text-xs text-muted-super-admin mt-0.5">
-                  PT Teknologi Kartu Indonesia · Kendali Lintas Tenant
-                </p>
-              </div>
-            ) : (
-              <div>
-                <h1 className="text-xl font-serif font-bold text-ink-super-admin">
-                  Lupa Kata Sandi
-                </h1>
-                <p className="text-xs text-muted-super-admin mt-0.5 leading-relaxed">
-                  Masukkan email administrator untuk menerima tautan pengaturan ulang kata sandi.
-                </p>
-              </div>
-            )}
+            <PasswordInput
+              id="super-admin-password"
+              autoComplete="current-password"
+              required
+              value={formData.password}
+              onChange={(event) => {
+                setFormData((current) => ({ ...current, password: event.target.value }));
+                if (errorMsg) setErrorMsg('');
+              }}
+              focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+            />
           </div>
 
-          <AuthAlert type="error" message={errorMsg} />
-
-          {/* ================= MODE 1: FORM LOGIN UTAMA ================= */}
-          {!isForgotMode ? (
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-ink-super-admin">
-                  Email Administrator Platform
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-super-admin">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => {
-                      setFormData({ ...formData, email: e.target.value });
-                      if (errorMsg) setErrorMsg('');
-                    }}
-                    placeholder="superadmin@tki.co.id"
-                    className="w-full pl-10 pr-4 py-3 text-sm text-ink-super-admin bg-surface-muted-super-admin border border-border-super-admin rounded-xl outline-none focus:bg-surface-super-admin focus:border-primary-super-admin focus:ring-4 focus:ring-info-border/50 transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-ink-super-admin">
-                    Kata Sandi
-                  </label>
-                  <button
-                    type="button"
-                    onClick={switchToForgotMode}
-                    className="text-xs font-bold text-primary-super-admin hover:text-primary-hover-super-admin hover:underline cursor-pointer"
-                  >
-                    Lupa kata sandi?
-                  </button>
-                </div>
-                <PasswordInput
-                  value={formData.password}
-                  onChange={(e) => {
-                    setFormData({ ...formData, password: e.target.value });
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  focusRingClass="focus:border-primary-super-admin focus:ring-info-border/50"
-                />
-              </div>
-
+          <Button
+            type="submit"
+            size="lg"
+            isLoading={isLoading}
+            className="mt-1 min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+          >
+            <span>Masuk ke console</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </form>
+      ) : (
+        <div className="space-y-5">
+          {!resetSent ? (
+            <form onSubmit={handleResetRequest} className="space-y-5" noValidate>
+              <Input
+                name="super-admin-reset-email"
+                label="Email administrator terdaftar"
+                type="email"
+                autoComplete="email"
+                required
+                value={resetEmail}
+                onChange={(event) => {
+                  setResetEmail(event.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                placeholder="superadmin@tki.co.id"
+                className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+              />
               <Button
                 type="submit"
                 size="lg"
-                isLoading={isLoading}
-                className="w-full bg-primary-super-admin hover:bg-primary-hover-super-admin text-on-emphasis-super-admin py-3 rounded-xl mt-2"
+                isLoading={isResetLoading}
+                className="min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
               >
-                <span>Masuk ke Dashboard</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Kirim instruksi pemulihan</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </form>
           ) : (
-            /* ================= MODE 2: FORM PERMINTAAN RESET SANDI ================= */
-            <div className="space-y-4">
-              {!resetSent ? (
-                <form onSubmit={HandleResetRequest} className="space-y-4" noValidate>
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-ink-super-admin">
-                      Email Administrator Terdaftar
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-super-admin">
-                        <Mail className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="email"
-                        value={ResetEmail}
-                        onChange={(e) => {
-                          setResetEmail(e.target.value);
-                          if (errorMsg) setErrorMsg('');
-                        }}
-                        placeholder="superadmin@tki.co.id"
-                        className="w-full pl-10 pr-4 py-3 text-sm text-ink-super-admin bg-surface-muted-super-admin border border-border-super-admin rounded-xl outline-none focus:bg-surface-super-admin focus:border-primary-super-admin focus:ring-4 focus:ring-info-border/50 transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    size="lg"
-                    isLoading={isResetLoading}
-                    className="w-full bg-primary-super-admin hover:bg-primary-hover-super-admin text-on-emphasis-super-admin py-3 rounded-xl"
-                  >
-                    <span>Kirim Tautan Pemulihan</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </form>
-              ) : (
-                /* Status Berhasil Kirim + Tombol Simulasi ke Halaman ResetPasswordSuperAdmin */
-                <div className="p-4 rounded-2xl bg-success-surface border border-success-border space-y-3 text-center">
-                  <CheckCircle2 className="w-8 h-8 text-success-foreground mx-auto" />
-                  <div className="space-y-1">
-                    <p className="text-xs font-bold text-success-foreground">
-                      Tautan Pemulihan Terkirim!
-                    </p>
-                    <p className="text-[11px] text-ink-super-admin leading-relaxed">
-                      Instruksi pemulihan kata sandi telah dikirim ke{' '}
-                      <span className="font-bold">{ResetEmail}</span>.
-                    </p>
-                  </div>
-
-                  {/* Tombol simulasi untuk langsung menguji halaman ResetPasswordSuperAdmin */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        `/super-admin/reset-password?email=${encodeURIComponent(
-                          ResetEmail
-                        )}&token=simulasi-token-tki`
-                      )
-                    }
-                    className="w-full py-2.5 px-3 rounded-xl bg-primary-super-admin hover:bg-primary-hover-super-admin text-on-emphasis-super-admin text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    Buka Halaman Atur Ulang Sandi →
-                  </button>
+            <div role="status" aria-live="polite" className="space-y-4 rounded-2xl border border-success-border bg-success-surface p-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-foreground" aria-hidden="true" />
+                <div>
+                  <h2 className="text-sm font-bold text-success-foreground">Instruksi pemulihan siap</h2>
+                  <p className="mt-1 text-xs leading-5 text-ink-super-admin">Permintaan pemulihan untuk {resetEmail} telah diproses.</p>
                 </div>
-              )}
-
-              <button
+              </div>
+              <Button
                 type="button"
-                onClick={switchToLoginMode}
-                className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-super-admin hover:text-primary-super-admin pt-1 transition-colors cursor-pointer"
+                size="md"
+                onClick={() => navigate(`/super-admin/reset-password?email=${encodeURIComponent(resetEmail)}&token=simulasi-token-tki`)}
+                className="min-h-11 w-full rounded-xl bg-primary-super-admin text-white hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Kembali ke halaman masuk</span>
-              </button>
+                Buka halaman atur ulang sandi
+              </Button>
             </div>
           )}
 
-          <div className="pt-4 border-t border-border-super-admin text-center text-[11px] text-muted-super-admin">
-            Seluruh aktivitas masuk dan pemulihan dicatat dalam Audit Log Sistem.
-          </div>
+          <button
+            type="button"
+            onClick={switchToLoginMode}
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold text-muted-super-admin hover:bg-surface-muted-super-admin hover:text-primary-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+          >
+            Kembali ke halaman masuk
+          </button>
         </div>
-      </div>
-
-      <p className="text-center text-[11px] text-sidebar-muted-super-admin z-10">
-        © 2026 PT Teknologi Kartu Indonesia · PRD v1.3
-      </p>
-    </div>
+      )}
+    </AuthSplitLayout>
   );
 }

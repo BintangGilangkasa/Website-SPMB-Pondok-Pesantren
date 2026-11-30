@@ -1,6 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
-export default function HeroSection({ data }) {
+export default function HeroSection({ data, features = {}, institutionName, contactEmail, tenantId }) {
+  const waliLoginUrl = tenantId ? `/wali-santri/login?tenantId=${encodeURIComponent(tenantId)}` : '/wali-santri/login';
+
   return (
     <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-12 lg:gap-12">
       <div className="space-y-6 lg:col-span-7">
@@ -16,19 +19,26 @@ export default function HeroSection({ data }) {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-          <a
+        <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+          {features.offerings !== false && <a
             href="#penerimaan"
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-landing-brand px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-landing-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-brand focus-visible:ring-offset-2"
           >
             {data.primaryCtaText}
-          </a>
-          <a
+          </a>}
+          {features.requirements !== false && <a
             href="#persyaratan"
             className="inline-flex min-h-12 items-center justify-center rounded-xl border border-landing-border bg-landing-surface px-5 py-3 text-sm font-bold text-landing-brand transition-colors hover:bg-landing-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-brand focus-visible:ring-offset-2"
           >
             {data.secondaryCtaText}
-          </a>
+          </a>}
+          <Link
+            to={waliLoginUrl}
+            state={{ institutionName, contactEmail }}
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-landing-border bg-landing-surface px-5 py-3 text-sm font-bold text-landing-ink transition-colors hover:border-landing-brand hover:bg-landing-brand-soft hover:text-landing-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-landing-brand focus-visible:ring-offset-2"
+          >
+            Masuk wali santri
+          </Link>
         </div>
         <p className="text-sm text-landing-muted">{data.noticeText}</p>
       </div>

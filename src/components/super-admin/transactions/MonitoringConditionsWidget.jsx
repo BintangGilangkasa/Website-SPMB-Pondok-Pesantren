@@ -41,7 +41,7 @@ export default function MonitoringConditionsWidget({ onPendingClick, onIntegrati
             onClick={onIntegrationClick}
             className="text-[11px] py-1.5 bg-surface-super-admin border-border-super-admin"
           >
-            Lihat kendala integrasi
+            Buka pengaturan integrasi
           </Button>
         </div>
       </div>

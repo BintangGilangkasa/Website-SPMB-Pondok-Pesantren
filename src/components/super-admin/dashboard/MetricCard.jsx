@@ -1,11 +1,11 @@
 import React from 'react';
-import { Button, Card, CardContent } from '@/components/ui';
-import { BookAlert, } from 'lucide-react';
+import { Button, Card, CardContent, CardFooter } from '@/components/ui';
+import { ArrowRight, BookAlert } from 'lucide-react';
 
-export default function MetricCard({ title, value, desc }) {
+export default function MetricCard({ title, value, desc, actionText, actionIcon, onClick }) {
   return (
-    <Card className="hover:border-border-super-admin transition-all flex flex-col justify-between">
-      <CardContent className="flex flex-col justify-between h-full">
+    <Card className="flex flex-col justify-between transition-colors hover:border-primary-super-admin/40">
+      <CardContent className="flex h-full flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold tracking-wider text-muted-super-admin uppercase font-sans">
@@ -23,6 +23,20 @@ export default function MetricCard({ title, value, desc }) {
           </p>
         </div>
       </CardContent>
+      {actionText && (
+        <CardFooter className="justify-start border-t-0 bg-transparent px-5 pt-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClick}
+            disabled={!onClick}
+            className="min-h-9 px-0 text-primary-super-admin disabled:cursor-default disabled:opacity-100"
+          >
+            {actionText}
+            {actionIcon || <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

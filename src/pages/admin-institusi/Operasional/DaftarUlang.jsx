@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Eye, Search, X } from 'lucide-react';
-import { useAuth } from '../../../context/useAuth';
-import { useAdmissionWorkspace } from '../../../context/useAdmissionWorkspace';
+import { useAuth } from '@/hooks/useAuth';
+import { useAdmissionWorkspace } from '@/hooks/useAdmissionWorkspace';
 import { hasAdminPermission } from '../../../utils/adminPermissions';
 import { EmptyTable, ModuleHeader, SectionCard, SelectField, StatusPill, WorkspaceNotice } from '../../../components/admin-institusi/WorkspaceComponents';
 import { useDialogFocus } from '../../../hooks/useDialogFocus';

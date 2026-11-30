@@ -1,26 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, ImagePlus, LoaderCircle, Plus, Save, Send, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { landingPageData } from '../../../data/landingPageData';
 import { COLLECTION_LABELS, EMPTY_TEMPLATES, FIELD_CONFIG, SECTION_LIST } from '../../../data/landingPageEditorSchema';
 import {
   getLandingPageDraft,
+  getLandingPagePublicationStatus,
   isLandingPageApiConfigured,
   publishLandingPage,
   saveLandingPageDraft,
+  setLandingPagePublicationStatus,
   uploadLandingPageImage,
 } from '../../../services/landingPageService';
+import {
+  getLandingPageTenantId,
+  landingPageStorageKeys,
+  readLocalPublicationStatus,
+  writeLocalPublicationStatus,
+} from '../../../utils/landingPageStorage';
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const STORAGE_PREFIX = 'spmb-landing-page-draft';
 const cloneData = (data) => JSON.parse(JSON.stringify(data));
-const localDraftKey = (tenant) => `${STORAGE_PREFIX}:${tenant || 'default'}`;
 
 function readLocalDraft(key) {
   try {
     const stored = window.localStorage.getItem(key);
-    return stored ? { ...cloneData(landingPageData), ...JSON.parse(stored) } : cloneData(landingPageData);
+    return stored ? normalizeDraft(JSON.parse(stored)) : cloneData(landingPageData);
   } catch {
     return cloneData(landingPageData);
   }
@@ -47,6 +54,7 @@ function normalizeDraft(response) {
   return {
     ...cloneData(landingPageData),
     ...content,
+    features: { ...landingPageData.features, ...(content.features ?? {}) },
     institution: { ...landingPageData.institution, ...(content.institution ?? {}) },
     hero: { ...landingPageData.hero, ...(content.hero ?? {}) },
     about: { ...landingPageData.about, ...(content.about ?? {}) },
@@ -66,6 +74,17 @@ function normalizeDraft(response) {
 }
 
 function Field({ field, value, onChange, imageUrl, id }) {
+  if (field.type === 'toggle') {
+    return (
+      <label htmlFor={id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border-super-admin bg-white px-3 text-sm font-medium text-ink-super-admin focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-admin-institusi">
+        <input id={id} type="checkbox" role="switch" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+        <span>{field.label}</span>
+        <span className="ml-auto text-xs font-semibold text-muted-super-admin">{value ? 'Aktif' : 'Nonaktif'}</span>
+        <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-disabled-super-admin transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-primary-admin-institusi peer-checked:after:translate-x-5" />
+      </label>
+    );
+  }
+
   if (field.type === 'checkbox') {
     return (
       <label htmlFor={id} className="flex min-h-11 items-center gap-3 text-sm font-medium text-ink-super-admin">
@@ -105,12 +124,12 @@ function Field({ field, value, onChange, imageUrl, id }) {
 
 export default function CmsLandingPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const imageInputRef = useRef(null);
   const apiConfigured = isLandingPageApiConfigured();
-  const tenant = (() => {
-    try { return JSON.parse(window.localStorage.getItem('user_data') || '{}').tenant; } catch { return ''; }
-  })();
-  const storageKey = localDraftKey(tenant);
+  const tenant = getLandingPageTenantId(user?.tenant || user?.tenantId);
+  const storageKeys = landingPageStorageKeys(tenant);
+  const storageKey = storageKeys.draft;
   const [draft, setDraft] = useState(() => readLocalDraft(storageKey));
   const [activeSection, setActiveSection] = useState('institution');
   const [isLoading, setIsLoading] = useState(apiConfigured);
@@ -118,13 +137,16 @@ export default function CmsLandingPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isSitePublished, setIsSitePublished] = useState(() => apiConfigured ? false : readLocalPublicationStatus(tenant).isPublished);
+  const [hasPublishedVersion, setHasPublishedVersion] = useState(() => apiConfigured ? false : readLocalPublicationStatus(tenant).hasPublishedVersion);
+  const [isPublicationStatusLoading, setIsPublicationStatusLoading] = useState(apiConfigured);
+  const [isPublicationUpdating, setIsPublicationUpdating] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
     if (!apiConfigured) return undefined;
     let isCurrent = true;
-    setIsLoading(true);
     getLandingPageDraft()
       .then((response) => {
         if (!isCurrent) return;
@@ -140,8 +162,26 @@ export default function CmsLandingPage() {
     return () => { isCurrent = false; };
   }, [apiConfigured]);
 
+  useEffect(() => {
+    if (!apiConfigured) return undefined;
+    let isCurrent = true;
+    getLandingPagePublicationStatus()
+      .then((status) => {
+        if (!isCurrent) return;
+        setIsSitePublished(Boolean(status.isPublished));
+        setHasPublishedVersion(Boolean(status.hasPublishedVersion));
+      })
+      .catch((error) => {
+        if (isCurrent) setNotice({ type: 'error', text: `Status publikasi belum dapat dimuat: ${error.message}` });
+      })
+      .finally(() => {
+        if (isCurrent) setIsPublicationStatusLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, [apiConfigured]);
+
   const currentSection = SECTION_LIST.find((section) => section.id === activeSection) ?? SECTION_LIST[0];
-  const canPublish = apiConfigured && draftLoaded && !isLoading && !isUploading && !isSaving && !isPublishing;
+  const canPublish = (!apiConfigured || draftLoaded) && !isLoading && !isUploading && !isSaving && !isPublishing;
   const isValid = Boolean(draft.institution?.name?.trim() && draft.hero?.title?.trim() && draft.hero?.subtitle?.trim() && draft.about?.title?.trim() && draft.about?.description?.trim())
     && (!draft.about?.imageUrl || Boolean(draft.about?.imageAlt?.trim()));
 
@@ -185,15 +225,60 @@ export default function CmsLandingPage() {
     setIsPublishing(true);
     setNotice(null);
     try {
-      await saveLandingPageDraft(draft);
-      await publishLandingPage();
-      try { window.localStorage.setItem(storageKey, JSON.stringify(draft)); } catch { /* Published copy remains saved. */ }
+      if (apiConfigured) {
+        await saveLandingPageDraft(draft);
+        await publishLandingPage();
+      } else {
+        window.localStorage.setItem(storageKey, JSON.stringify(draft));
+        window.localStorage.setItem(storageKeys.published, JSON.stringify(draft));
+        writeLocalPublicationStatus({ isPublished: true, hasPublishedVersion: true }, tenant);
+      }
+      setIsSitePublished(true);
+      setHasPublishedVersion(true);
       setIsDirty(false);
-      setNotice({ type: 'success', text: 'Landing page berhasil diterbitkan.' });
+      setNotice({
+        type: apiConfigured ? 'success' : 'info',
+        text: apiConfigured
+          ? 'Landing page berhasil diterbitkan dan tersedia pada laman publik.'
+          : 'Versi lokal diterbitkan di browser ini. Agar dapat diakses oleh semua pengguna, hubungkan API backend.',
+      });
     } catch (error) {
       setNotice({ type: 'error', text: `Landing page belum diterbitkan: ${error.message}` });
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  const handleToggleWebsite = async () => {
+    const nextIsPublished = !isSitePublished;
+    if (nextIsPublished && !hasPublishedVersion) {
+      setNotice({ type: 'error', text: 'Terbitkan draft terlebih dahulu sebelum mengaktifkan website.' });
+      return;
+    }
+
+    setIsPublicationUpdating(true);
+    setNotice(null);
+    try {
+      if (apiConfigured) {
+        const status = await setLandingPagePublicationStatus(nextIsPublished);
+        setIsSitePublished(Boolean(status.isPublished));
+        setHasPublishedVersion(Boolean(status.hasPublishedVersion));
+      } else {
+        const status = { isPublished: nextIsPublished, hasPublishedVersion };
+        writeLocalPublicationStatus(status, tenant);
+        setIsSitePublished(status.isPublished);
+        setHasPublishedVersion(status.hasPublishedVersion);
+      }
+      setNotice({
+        type: apiConfigured ? 'success' : 'info',
+        text: apiConfigured
+          ? nextIsPublished ? 'Website kembali aktif untuk pengunjung.' : 'Website dinonaktifkan untuk pengunjung. Draft dan versi terbit tetap tersimpan.'
+          : nextIsPublished ? 'Website aktif pada browser ini. Hubungkan API agar status berlaku untuk semua pengguna.' : 'Website dinonaktifkan pada browser ini. Hubungkan API agar status berlaku untuk semua pengguna.',
+      });
+    } catch (error) {
+      setNotice({ type: 'error', text: `Status website belum berubah: ${error.message}` });
+    } finally {
+      setIsPublicationUpdating(false);
     }
   };
 
@@ -268,6 +353,9 @@ export default function CmsLandingPage() {
   );
 
   const renderEditor = () => {
+    if (activeSection === 'features') {
+      return renderFields(['features'], FIELD_CONFIG.features, draft.features);
+    }
     if (activeSection === 'institution' || activeSection === 'hero' || activeSection === 'about') {
       const sectionValue = draft[activeSection] ?? {};
       return (
@@ -328,7 +416,36 @@ export default function CmsLandingPage() {
         </button>
       </header>
 
-      {!apiConfigured && <div className="rounded-xl border border-warning-border bg-warning-surface p-4 text-sm leading-relaxed text-warning-foreground" role="status">Mode persiapan aktif. Draft dapat disimpan di browser ini dan dipratinjau. Simpan ke server serta publikasi akan aktif setelah API backend dikonfigurasi.</div>}
+      <section aria-label="Status website publik" className="flex flex-col gap-4 rounded-xl border border-border-super-admin bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="text-sm font-bold text-ink-super-admin">
+            {isPublicationStatusLoading ? 'Memuat status website...' : isSitePublished ? 'Website aktif untuk pengunjung' : 'Website nonaktif untuk pengunjung'}
+          </p>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-super-admin">
+            {isSitePublished
+              ? 'Pengunjung dapat membuka versi yang sudah diterbitkan. Draft terbaru baru terlihat setelah diterbitkan.'
+              : 'Pengunjung melihat halaman informasi bahwa website sedang tidak aktif. Draft dan versi terbit tetap tersimpan.'}
+          </p>
+          {!apiConfigured && <p className="mt-2 text-xs font-medium text-warning-foreground">Mode lokal: perubahan status dan publikasi hanya tersimpan di browser ini, belum terlihat oleh pengguna lain.</p>}
+        </div>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <a href="/landing-page" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-super-admin bg-white px-3 text-sm font-semibold text-ink-super-admin hover:bg-surface-accent-super-admin focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi">
+            Lihat website publik <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+          <button
+            type="button"
+            onClick={handleToggleWebsite}
+            aria-pressed={isSitePublished}
+            disabled={isPublicationStatusLoading || isPublicationUpdating || isPublishing || (!isSitePublished && !hasPublishedVersion)}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi ${isSitePublished ? 'bg-error-foreground hover:bg-error-strong-super-admin' : 'bg-success-foreground hover:bg-success-foreground/90'}`}
+          >
+            {isPublicationUpdating ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
+            {isPublicationUpdating ? 'Mengubah status...' : isSitePublished ? 'Matikan website' : 'Aktifkan website'}
+          </button>
+        </div>
+      </section>
+
+      {!apiConfigured && <div className="rounded-xl border border-warning-border bg-warning-surface p-4 text-sm leading-relaxed text-warning-foreground" role="status">Mode persiapan aktif. Draft dapat disimpan dan diterbitkan secara lokal untuk pratinjau di browser ini. Publikasi untuk semua pengguna memerlukan API backend.</div>}
       {isLoading && <p className="flex items-center gap-2 text-sm text-muted-super-admin" role="status"><LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Memuat draft landing page...</p>}
       {notice && <div className={`rounded-xl border p-4 text-sm leading-relaxed ${notice.type === 'error' ? 'border-error-border bg-error-surface text-error-foreground' : notice.type === 'success' ? 'border-success-border bg-success-surface text-success-foreground' : 'border-info-border bg-info-surface text-info-foreground'}`} role={notice.type === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
 

@@ -52,6 +52,18 @@ export function getLandingPageDraft() {
   return request('/api/admin/landing-page/draft', { authenticated: true });
 }
 
+export function getLandingPagePublicationStatus() {
+  return request('/api/admin/landing-page/status', { authenticated: true });
+}
+
+export function setLandingPagePublicationStatus(isPublished) {
+  return request('/api/admin/landing-page/status', {
+    method: 'PATCH',
+    body: { isPublished },
+    authenticated: true,
+  });
+}
+
 export function uploadLandingPageImage(file) {
   const body = new FormData();
   body.append('file', file);

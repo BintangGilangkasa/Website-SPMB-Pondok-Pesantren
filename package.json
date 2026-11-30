@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:landing": "vite --mode landing --port 5173",
+    "dev:santri": "vite --mode santri --port 5174",
+    "dev:admin": "vite --mode admin --port 5175",
+    "dev:superadmin": "vite --mode superadmin --port 5176",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"

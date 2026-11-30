@@ -11,7 +11,7 @@ export default function Button({
   className = '',
   ...props
 }) {
-  const baseStyle = 'font-semibold rounded-lg transition-all flex items-center justify-center gap-2 focus:outline-none select-none cursor-pointer';
+  const baseStyle = 'font-semibold rounded-lg transition-all flex items-center justify-center gap-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin select-none cursor-pointer';
 
   const variants = {
     primary: 'bg-primary-super-admin hover:bg-primary-hover-super-admin text-on-emphasis-super-admin shadow-xs disabled:bg-disabled-super-admin',

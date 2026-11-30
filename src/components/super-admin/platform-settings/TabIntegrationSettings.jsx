@@ -1,16 +1,16 @@
 import React from 'react';
 import { Badge, Button } from '@/components/ui';
 
-export default function TabIntegrationSettings({ integrations, onRefreshHealth }) {
+export default function TabIntegrationSettings({ integrations, onRefreshHealth, onToggleIntegration }) {
   return (
     <div className="bg-surface-super-admin rounded-2xl p-6 border border-border-super-admin shadow-xs space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-base font-serif font-bold text-ink-super-admin">
+          <h3 className="text-base font-semibold text-ink-super-admin">
             Status Service &amp; Gateway Integrasi
           </h3>
           <p className="text-xs text-muted-super-admin mt-0.5">
-            Pemantauan koneksi gateway pembayaran, WhatsApp, SMTP, dan penyimpanan cloud.
+            Status ini adalah konfigurasi lokal prototipe; tindakan di sini belum mematikan atau menguji layanan eksternal.
           </p>
         </div>
         <Button
@@ -19,7 +19,7 @@ export default function TabIntegrationSettings({ integrations, onRefreshHealth }
           onClick={onRefreshHealth}
           className="text-xs bg-surface-super-admin border-border-super-admin"
         >
-          Tes Ulang Koneksi
+            Periksa konfigurasi
         </Button>
       </div>
 
@@ -31,8 +31,8 @@ export default function TabIntegrationSettings({ integrations, onRefreshHealth }
                 <h4 className="text-xs font-bold text-ink-super-admin">{item.name}</h4>
                 <span className="text-[10px] text-muted-super-admin block">{item.provider}</span>
               </div>
-              <Badge variant={item.status === 'TERHUBUNG' ? 'AKTIF' : 'Perhatian'}>
-                {item.status}
+              <Badge variant={item.enabled === false ? 'TERTANGGUHKAN' : item.status === 'TERHUBUNG' ? 'AKTIF' : 'Perhatian'}>
+                {item.enabled === false ? 'NONAKTIF' : item.status}
               </Badge>
             </div>
 
@@ -50,6 +50,14 @@ export default function TabIntegrationSettings({ integrations, onRefreshHealth }
             <div className="text-[10px] text-muted-super-admin pt-1">
               Pengecekan Terakhir: <span className="font-semibold">{item.lastHealthCheck}</span>
             </div>
+            <button
+              type="button"
+              aria-pressed={item.enabled !== false}
+              onClick={() => onToggleIntegration?.(item.id, item.enabled === false)}
+              className={`min-h-10 w-full rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin ${item.enabled === false ? 'border-border-super-admin text-ink-super-admin hover:bg-surface-muted-super-admin' : 'border-primary-super-admin bg-info-surface text-primary-super-admin hover:bg-surface-accent-super-admin'}`}
+            >
+              {item.enabled === false ? 'Aktifkan konfigurasi lokal' : 'Nonaktifkan konfigurasi lokal'}
+            </button>
           </div>
         ))}
       </div>

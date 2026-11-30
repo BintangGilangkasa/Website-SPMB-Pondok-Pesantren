@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Badge, PageHeader } from '@/components/ui';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Badge, PageHeader, DonutChart } from '@/components/ui';
 import {
   DashboardChart,
   HealthStatusWidget,
@@ -10,7 +11,7 @@ import {
 
 import { mockDashboardData } from '../../../data/mockSuperAdminData';
 import { initialTransactionsData } from '../../../data/transactionsData';
-import { initialTenants } from '../../../data/tenantData';
+import { getSuperAdminSettings, getSuperAdminTenants } from '@/services/superAdminDataService';
 
 const dashboardTabs = [
   { id: 'overview', label: 'Ringkasan' },
@@ -20,21 +21,73 @@ const dashboardTabs = [
   { id: 'applications', label: 'Pengajuan' },
 ];
 
-function TenantPlatform({ dashboardData }) {
+function TenantPlatform({ dashboardData, tenants }) {
+  const breakdown = dashboardData?.tenantStatusBreakdown;
+
+  const tenantChartData = [
+    {
+      name: 'Aktif',
+      value: breakdown?.aktif?.count || 0,
+      color: 'var(--color-primary-super-admin)',
+    },
+    {
+      name: 'Belum aktif',
+      value: breakdown?.belumAktif?.count || 0,
+      color: 'var(--color-secondary-super-admin)',
+    },
+    {
+      name: 'Ditangguhkan',
+      value: breakdown?.tertangguhkan?.count || 0,
+      color: 'var(--color-warning)',
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard title="Total tenant" value={dashboardData.metrics.totalTenants.value} desc={dashboardData.metrics.totalTenants.desc} />
-        <MetricCard title="Tenant aktif" value={dashboardData.metrics.activeTenants.value} desc={dashboardData.metrics.activeTenants.desc} />
-        <MetricCard title="Belum aktif" value={dashboardData.tenantStatusBreakdown.belumAktif.count} desc="Menunggu aktivasi" />
-        <MetricCard title="Ditangguhkan" value={dashboardData.tenantStatusBreakdown.tertangguhkan.count} desc="Perlu ditinjau" />
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <MetricCard
+          title="Tenant aktif"
+          value={dashboardData.metrics.activeTenants.value}
+          desc={dashboardData.metrics.activeTenants.desc}
+        />
+        <MetricCard
+          title="Belum aktif"
+          value={breakdown?.belumAktif?.count ?? 0}
+          desc="Menunggu aktivasi"
+        />
+        <MetricCard
+          title="Ditangguhkan"
+          value={breakdown?.tertangguhkan?.count ?? 0}
+          desc="Perlu ditinjau"
+        />
       </div>
+
+      <section
+        className="rounded-2xl border border-border-super-admin bg-surface-super-admin p-5 shadow-xs sm:p-6"
+        aria-labelledby="tenant-distribution-title"
+      >
+        <div className="mb-2">
+          <h3 id="tenant-distribution-title" className="font-sans text-base font-semibold text-ink-super-admin">
+            Distribusi Status Tenant
+          </h3>
+          <p className="mt-1 text-xs text-muted-super-admin">
+            Status tenant bukan status penerimaan santri
+          </p>
+        </div>
+
+        <DonutChart data={tenantChartData} />
+      </section>
 
       <section className="space-y-3" aria-labelledby="tenant-list-title">
         <div>
-          <h2 id="tenant-list-title" className="text-base font-semibold text-ink-super-admin">Daftar tenant</h2>
-          <p className="mt-1 text-xs text-muted-super-admin">Data tenant yang tersedia di dashboard platform.</p>
+          <h2 id="tenant-list-title" className="text-base font-semibold text-ink-super-admin">
+            Daftar tenant
+          </h2>
+          <p className="mt-1 text-xs text-muted-super-admin">
+            Data tenant yang tersedia di dashboard platform.
+          </p>
         </div>
+
         <div className="overflow-x-auto rounded-2xl border border-border-super-admin bg-surface-super-admin">
           <table className="w-full min-w-2xl text-left text-xs">
             <thead>
@@ -46,7 +99,7 @@ function TenantPlatform({ dashboardData }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-super-admin">
-              {initialTenants.map((tenant) => (
+              {tenants.map((tenant) => (
                 <tr key={tenant.id}>
                   <td className="px-5 py-3 font-semibold text-ink-super-admin">{tenant.name}</td>
                   <td className="px-5 py-3 font-mono text-muted-super-admin">{tenant.code}</td>
@@ -79,20 +132,27 @@ function IntegrasiPlatform({ dashboardData, onViewTransactions }) {
 }
 
 function TransaksiPlatform({ transactions }) {
-  const metrics = initialTransactionsData.metrics;
+  const metrics = {
+    totalInvoice: transactions.length,
+    invoiceLunas: transactions.filter((transaction) => transaction.status === 'PAID').length,
+    menungguKonfirmasi: transactions.filter((transaction) => transaction.status === 'PENDING').length,
+    belumLunas: transactions.filter((transaction) => transaction.status === 'UNPAID').length,
+  };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard title="Total invoice" value={metrics.totalInvoice.value} desc={metrics.totalInvoice.desc} />
-        <MetricCard title="Invoice lunas" value={metrics.invoiceLunas.value} desc={metrics.invoiceLunas.desc} />
-        <MetricCard title="Menunggu konfirmasi" value={metrics.menungguKonfirmasi.value} desc={metrics.menungguKonfirmasi.desc} />
-        <MetricCard title="Belum lunas" value={metrics.belumLunas.value} desc={metrics.belumLunas.desc} />
+        <MetricCard title="Total invoice" value={metrics.totalInvoice} desc="Invoice sampel yang tersedia" />
+        <MetricCard title="Invoice lunas" value={metrics.invoiceLunas} desc="Status invoice PAID" />
+        <MetricCard title="Menunggu konfirmasi" value={metrics.menungguKonfirmasi} desc="Status invoice PENDING" />
+        <MetricCard title="Belum lunas" value={metrics.belumLunas} desc="Status invoice UNPAID" />
       </div>
 
       <section className="space-y-3" aria-labelledby="transaction-list-title">
         <div>
-          <h2 id="transaction-list-title" className="text-base font-semibold text-ink-super-admin">Transaksi terbaru</h2>
+          <h2 id="transaction-list-title" className="text-base font-semibold text-ink-super-admin">
+            Transaksi terbaru
+          </h2>
           <p className="mt-1 text-xs text-muted-super-admin">Data ditampilkan baca-saja.</p>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-border-super-admin bg-surface-super-admin">
@@ -119,7 +179,15 @@ function TransaksiPlatform({ transactions }) {
                   <td className="px-5 py-3 font-semibold text-ink-super-admin">{transaction.amount}</td>
                   <td className="px-5 py-3 text-muted-super-admin">{transaction.timestamp}</td>
                   <td className="px-5 py-3">
-                    <Badge variant={transaction.status === 'PAID' ? 'AKTIF' : transaction.status === 'PENDING' ? 'Perhatian' : 'TERTANGGUHKAN'}>
+                    <Badge
+                      variant={
+                        transaction.status === 'PAID'
+                          ? 'AKTIF'
+                          : transaction.status === 'PENDING'
+                            ? 'Perhatian'
+                            : 'TERTANGGUHKAN'
+                      }
+                    >
                       {transaction.status}
                     </Badge>
                   </td>
@@ -152,8 +220,36 @@ function PengajuanPlatform({ dashboardData }) {
 }
 
 export default function DashboardPlatform() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
-  const dashboardData = mockDashboardData;
+  const [tenants] = useState(getSuperAdminTenants);
+  const [settings] = useState(getSuperAdminSettings);
+  const dashboardData = useMemo(() => {
+    const countStatus = (status) => tenants.filter((tenant) => tenant.status === status).length;
+    const totalTenants = tenants.length;
+    const percentages = (count) => totalTenants ? `${((count / totalTenants) * 100).toFixed(1)}%` : '0%';
+    const active = countStatus('AKTIF');
+    const inactive = countStatus('BELUM_AKTIF');
+    const suspended = countStatus('TERTANGGUHKAN');
+    return {
+      ...mockDashboardData,
+      metrics: {
+        ...mockDashboardData.metrics,
+        totalTenants: { value: totalTenants, desc: 'Tenant dalam daftar platform' },
+        activeTenants: { value: active, desc: 'Status aktif dalam daftar tenant' },
+      },
+      tenantStatusBreakdown: {
+        aktif: { count: active, percentage: percentages(active) },
+        belumAktif: { count: inactive, percentage: percentages(inactive) },
+        tertangguhkan: { count: suspended, percentage: percentages(suspended) },
+      },
+      integrationHealth: settings.integrations.map((integration) => ({
+        name: integration.name,
+        status: integration.enabled === false ? 'Nonaktif' : integration.status === 'TERHUBUNG' ? 'Normal' : 'Perhatian',
+        desc: `${integration.provider} · konfigurasi ${integration.enabled === false ? 'nonaktif' : 'aktif'}`,
+      })),
+    };
+  }, [tenants, settings]);
   const activeTabLabel = dashboardTabs.find((tab) => tab.id === activeTab)?.label ?? 'Ringkasan';
 
   return (
@@ -167,9 +263,9 @@ export default function DashboardPlatform() {
         <button
           type="button"
           className="min-h-11 self-start rounded-lg border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin transition-colors hover:bg-surface-accent-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-super-admin sm:self-auto"
-          onClick={() => alert('Izin akses data akun Super Admin TKI.')}
+          onClick={() => navigate('/super-admin/users-access')}
         >
-          Lihat Izin Saya
+          Kelola Pengguna
         </button>
       </div>
 
@@ -227,7 +323,7 @@ export default function DashboardPlatform() {
           </>
         )}
 
-        {activeTab === 'tenants' && <TenantPlatform dashboardData={dashboardData} />}
+        {activeTab === 'tenants' && <TenantPlatform dashboardData={dashboardData} tenants={tenants} />}
         {activeTab === 'integrations' && (
           <IntegrasiPlatform
             dashboardData={dashboardData}
@@ -241,6 +337,7 @@ export default function DashboardPlatform() {
         )}
         {activeTab === 'applications' && <PengajuanPlatform dashboardData={dashboardData} />}
       </div>
+      <p className="rounded-xl border border-border-super-admin bg-surface-super-admin px-4 py-3 text-[11px] leading-relaxed text-muted-super-admin">Tenant dan konfigurasi integrasi dibaca dari penyimpanan browser ini. Tren pengajuan, transaksi, dan insiden masih berupa data demonstrasi; backend Super Admin belum tersambung.</p>
     </div>
   );
 }

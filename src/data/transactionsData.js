@@ -1,10 +1,10 @@
 export const initialTransactionsData = {
   // Ringkasan 4 Kartu Indikator SA-04
   metrics: {
-    totalInvoice: { value: 8, desc: "Invoice lintas tenant (simulasi)" },
+    totalInvoice: { value: 5, desc: "Invoice lintas tenant (simulasi)" },
     invoiceLunas: { value: 2, desc: "Status invoice PAID" },
     menungguKonfirmasi: { value: 2, desc: "Status invoice PENDING" },
-    belumLunas: { value: 2, desc: "Status invoice UNPAID" },
+    belumLunas: { value: 1, desc: "Status invoice UNPAID" },
   },
 
   // Tren Konfirmasi Transaksi (Harian / Mingguan / Bulanan)

@@ -7,6 +7,8 @@ export default function AuthAlert({ type = 'error', message }) {
   const isError = type === 'error';
   return (
     <div
+      role={isError ? 'alert' : 'status'}
+      aria-live={isError ? 'assertive' : 'polite'}
       className={`p-3.5 rounded-xl border flex items-start gap-2.5 text-xs leading-relaxed ${
         isError
           ? 'bg-error-surface border-error-border text-error-foreground'

@@ -28,7 +28,7 @@ export default function HealthStatusWidget({
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h3 id="integration-health-heading" className="text-base font-semibold text-ink-super-admin">Kesehatan integrasi</h3>
-              <p className="mt-1 text-xs text-muted-super-admin">Pemantauan koneksi layanan platform</p>
+              <p className="mt-1 text-xs text-muted-super-admin">Ringkasan konfigurasi lokal, bukan hasil koneksi aktual</p>
             </div>
             <SummaryLinkButton onClick={onViewIntegrations}>Lihat ringkasan</SummaryLinkButton>
           </div>

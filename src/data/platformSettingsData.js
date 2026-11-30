@@ -20,6 +20,7 @@ export const initialPlatformSettings = {
   integrations: [
     {
       id: "payment-gateway",
+      enabled: true,
       name: "Payment Gateway Core (VA & QRIS)",
       provider: "Multi-Bank Aggregator",
       status: "TERHUBUNG",
@@ -29,6 +30,7 @@ export const initialPlatformSettings = {
     },
     {
       id: "whatsapp-gateway",
+      enabled: true,
       name: "WhatsApp Notification Service",
       provider: "TKI Messaging Service",
       status: "TERHUBUNG",
@@ -38,6 +40,7 @@ export const initialPlatformSettings = {
     },
     {
       id: "smtp-email",
+      enabled: true,
       name: "SMTP Transactional Email",
       provider: "Amazon SES Gateway",
       status: "TERHUBUNG",
@@ -47,6 +50,7 @@ export const initialPlatformSettings = {
     },
     {
       id: "storage-cloud",
+      enabled: false,
       name: "Cloud Object Storage (Berkas Pendaftar)",
       provider: "Private S3 Storage",
       status: "PEMELIHARAAN",

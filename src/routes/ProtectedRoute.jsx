@@ -1,9 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/useAuth';
+import { useAuth } from '@/hooks/useAuth';
 
 const HOME_PATH_BY_ROLE = {
   super_admin: '/super-admin/dashboard',
   admin_institusi: '/admin-institusi/dashboard',
+  wali_santri: '/wali-santri/beranda',
   santri: '/santri/beranda',
 };
 

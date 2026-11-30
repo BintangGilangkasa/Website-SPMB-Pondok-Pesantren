@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarPlus, Check, Pencil, Send } from 'lucide-react';
-import { useAuth } from '../../../context/useAuth';
-import { useAdmissionWorkspace } from '../../../context/useAdmissionWorkspace';
+import { useAuth } from '@/hooks/useAuth';
+import { useAdmissionWorkspace } from '@/hooks/useAdmissionWorkspace';
 import { hasAdminPermission } from '../../../utils/adminPermissions';
 import { InputField, ModuleHeader, SectionCard, SelectField, StatusPill, WorkspaceNotice } from '../../../components/admin-institusi/WorkspaceComponents';
 

@@ -1,4 +1,8 @@
 export const initialAdmissionWorkspace = {
+  children: [],
+  notifications: [],
+  contactChangeRequests: [],
+  announcements: [],
   applications: [
     { id: 'SPMB-26001', childId: 'CH-1001', childName: 'Ahmad Fikri Ramadhan', type: 'NEW', unit: 'MTs', grade: 'VII', offering: 'MTs · Baru', submittedAt: '2026-11-17T09:15:00+07:00', status: 'Menunggu Verifikasi', result: '', form: { birthDate: '2013-04-12', gender: 'Laki-laki', school: 'SD Islam Al-Falah', father: 'Fauzan Ramadhan', mother: 'Nadia Putri', phone: '0812-3400-0011', address: 'Salatiga, Jawa Tengah' }, documents: [{ name: 'Kartu Keluarga', status: 'Lengkap' }, { name: 'Akta Kelahiran', status: 'Lengkap' }, { name: 'Rapor terakhir', status: 'Menunggu pemeriksaan' }], correctionNote: '', history: [{ date: '2026-11-17 09:15', label: 'Pengajuan dikirim' }] },
     { id: 'SPMB-26002', childId: 'CH-1002', childName: 'Zahra Aulia Nisa', type: 'NEW', unit: 'MTs', grade: 'VII', offering: 'MTs · Baru', submittedAt: '2026-11-17T10:42:00+07:00', status: 'Terverifikasi', result: 'Diterima', form: { birthDate: '2013-01-20', gender: 'Perempuan', school: 'MI Nurul Huda', father: 'Amin Hidayat', mother: 'Siti Maryam', phone: '0812-3400-0012', address: 'Boyolali, Jawa Tengah' }, documents: [{ name: 'Kartu Keluarga', status: 'Terverifikasi' }, { name: 'Akta Kelahiran', status: 'Terverifikasi' }, { name: 'Rapor terakhir', status: 'Terverifikasi' }], correctionNote: '', history: [{ date: '2026-11-17 10:42', label: 'Pengajuan dikirim' }, { date: '2026-11-18 13:05', label: 'Administrasi diverifikasi' }, { date: '2026-11-19 08:15', label: 'Ditetapkan diterima' }] },

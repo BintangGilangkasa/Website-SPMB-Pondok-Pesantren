@@ -13,3 +13,4 @@ export { default as Drawer } from './Drawer';
 export { default as Select } from './Select';
 export { default as BaseAreaChart } from './charts/BaseAreaChart';
 export { default as BaseBarChart } from './charts/BaseBarChart';
+export { default as DonutChart } from './charts/PieChart'

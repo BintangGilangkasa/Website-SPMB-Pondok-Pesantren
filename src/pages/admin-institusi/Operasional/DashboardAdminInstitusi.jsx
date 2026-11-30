@@ -2,8 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { KpiStatCard, MonitoringFilterBar, OfferingSummaryTable, PendingAttentionCard, WeeklySubmissionChart } from '@/components/admin-institusi';
-import { useAdmissionWorkspace } from '../../../context/useAdmissionWorkspace';
-import { useAuth } from '../../../context/useAuth';
+import { useAdmissionWorkspace } from '@/hooks/useAdmissionWorkspace';
+import { useAuth } from '@/hooks/useAuth';
 import { hasAdminPermission } from '../../../utils/adminPermissions';
 import { ModuleHeader, WorkspaceNotice } from '../../../components/admin-institusi/WorkspaceComponents';
 

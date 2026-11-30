@@ -1,10 +1,11 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/useAuth';
+import { useAuth } from '@/hooks/useAuth';
 
 const HOME_PATH_BY_ROLE = {
   super_admin: '/super-admin/dashboard',
   admin_institusi: '/admin-institusi/dashboard',
-  santri: '/santri/beranda',
+  wali_santri: '/wali-santri/beranda',
+  santri: '/wali-santri/beranda',
 };
 
 export default function GuestRoute() {

@@ -1,6 +1,16 @@
 export const landingPageData = {
+  features: {
+    about: true,
+    educationList: true,
+    offerings: true,
+    registration: true,
+    requirements: true,
+    environments: true,
+    faqs: true,
+    contact: true,
+  },
   institution: {
-    name: "Pesantren Modern Al-Hikmah",
+    name: "Pesantren TKI",
     tagline: "Mencetak Generasi Rabbani, Berakhlak Mulia, dan Berwawasan Global",
     period: "2026/2027",
     contactPhone: "+62 812-3456-7890",

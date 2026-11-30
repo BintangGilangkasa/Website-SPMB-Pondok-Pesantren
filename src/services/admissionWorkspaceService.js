@@ -14,6 +14,7 @@ export function normalizeAdmissionWorkspace(value) {
   return {
     ...fallback,
     ...saved,
+    children: Array.isArray(saved.children) ? saved.children : fallback.children,
     applications: Array.isArray(saved.applications) ? saved.applications : fallback.applications,
     invoices: Array.isArray(saved.invoices) ? saved.invoices : fallback.invoices,
     tariffs: Array.isArray(saved.tariffs) ? saved.tariffs : fallback.tariffs,
@@ -24,6 +25,9 @@ export function normalizeAdmissionWorkspace(value) {
     resultCorrectionRequests: Array.isArray(saved.resultCorrectionRequests) ? saved.resultCorrectionRequests : fallback.resultCorrectionRequests,
     selectionHistory: Array.isArray(saved.selectionHistory) ? saved.selectionHistory : fallback.selectionHistory,
     paymentHistory: Array.isArray(saved.paymentHistory) ? saved.paymentHistory : fallback.paymentHistory,
+    notifications: Array.isArray(saved.notifications) ? saved.notifications : fallback.notifications,
+    contactChangeRequests: Array.isArray(saved.contactChangeRequests) ? saved.contactChangeRequests : fallback.contactChangeRequests,
+    announcements: Array.isArray(saved.announcements) ? saved.announcements : fallback.announcements,
   };
 }
 
@@ -44,4 +48,11 @@ export function saveAdmissionWorkspace(tenantKey, value) {
   } catch {
     return false;
   }
+}
+
+export function updateAdmissionWorkspace(tenantKey, update) {
+  const current = loadAdmissionWorkspace(tenantKey);
+  const next = normalizeAdmissionWorkspace(typeof update === 'function' ? update(current) : update);
+  saveAdmissionWorkspace(tenantKey, next);
+  return next;
 }

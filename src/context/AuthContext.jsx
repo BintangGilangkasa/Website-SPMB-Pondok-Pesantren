@@ -1,52 +1,39 @@
-import { useState } from 'react';
-import { AuthContext } from './authStore';
+import { createContext, useState } from 'react';
 
-const SESSION_KEY = 'user_data';
-function readStoredUser() {
-  if (typeof window === 'undefined') return null;
+export const AuthContext = createContext(null);
 
+function readSavedUser() {
   try {
-    const storedUser = window.localStorage.getItem(SESSION_KEY);
-    return storedUser ? JSON.parse(storedUser) : null;
-  } catch {
+    const savedUser = window.localStorage.getItem('user') || window.localStorage.getItem('user_data');
+    return savedUser ? JSON.parse(savedUser) : null;
+  } catch (error) {
+    console.error('Gagal membaca data sesi user:', error);
     return null;
   }
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(readStoredUser);
+  const [user, setUser] = useState(readSavedUser);
 
-  const login = (profile) => {
-    if (!profile || !['santri', 'admin_institusi', 'super_admin'].includes(profile.role)) {
-      throw new Error('Profil login tidak memiliki role yang valid.');
-    }
+  const login = (userData, token) => {
+    setUser(userData);
+    localStorage.setItem('user', JSON.stringify(userData));
 
-    setUser(profile);
-    try {
-      // Mock login must not inherit a stale API token from a previous session.
-      window.localStorage.removeItem('token');
-      window.localStorage.removeItem('user');
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
-    } catch {
-      // Keep the in-memory session usable when browser storage is unavailable.
-    }
+    if (token) localStorage.setItem('token', token);
   };
 
   const logout = () => {
     setUser(null);
-    try {
-      window.localStorage.removeItem(SESSION_KEY);
-      window.localStorage.removeItem('token');
-      window.localStorage.removeItem('user');
-    } catch {
-      // The in-memory session is still cleared.
-    }
+    localStorage.removeItem('user');
+    localStorage.removeItem('user_data');
+    localStorage.removeItem('token');
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: Boolean(user), login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
+export default AuthContext;

@@ -5,7 +5,7 @@ export default function TabSecuritySettings({ settings, onChange }) {
   return (
     <div className="bg-surface-super-admin rounded-2xl p-6 border border-border-super-admin shadow-xs space-y-6">
       <div>
-        <h3 className="text-base font-serif font-bold text-ink-super-admin">
+        <h3 className="text-base font-sans font-bold text-ink-super-admin">
           Kebijakan Keamanan &amp; Batas Akses
         </h3>
         <p className="text-xs text-muted-super-admin mt-0.5">

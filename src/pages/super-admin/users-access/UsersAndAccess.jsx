@@ -1,273 +1,171 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import { FilterBar, PageHeader, SearchInput, Select } from '@/components/ui';
-import {
-  InviteAdminModal,
-  MetricCard,
-  UserDetailDrawer,
-  UsersTable,
-} from '@/components/super-admin';
+import { InviteAdminModal, MetricCard, UserDetailDrawer, UsersTable } from '@/components/super-admin';
+import { getSuperAdminTenants, getSuperAdminUsers, saveSuperAdminUsers } from '@/services/superAdminDataService';
 
-import { initialUsersData } from '../../../data/usersData';
-import { UserPlus, ArrowRight } from 'lucide-react';
+const tabs = [
+  { id: 'akun-platform', label: 'Akun Platform' },
+  { id: 'admin-awal-tenant', label: 'Admin Awal Tenant' },
+  { id: 'role-platform', label: 'Role Platform' },
+  { id: 'riwayat-akses', label: 'Riwayat Akses' },
+];
 
-const USERS_STORAGE_KEY = 'super_admin_users';
+function getJakartaTimestamp() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}`;
+}
 
-function readUsers() {
-  if (typeof window === 'undefined') return initialUsersData.users;
+function getNextUserId(users) {
+  const sequence = users.reduce((highest, user) => {
+    const match = user.id.match(/(\d+)$/);
+    return Math.max(highest, match ? Number(match[1]) : 0);
+  }, 0) + 1;
+  return `USR-${String(sequence).padStart(3, '0')}`;
+}
 
-  try {
-    const savedUsers = window.localStorage.getItem(USERS_STORAGE_KEY);
-    const parsedUsers = savedUsers ? JSON.parse(savedUsers) : null;
-    const hasValidUserEntries = Array.isArray(parsedUsers)
-      && parsedUsers.every((user) => typeof user?.name === 'string' && typeof user?.email === 'string');
-    return hasValidUserEntries ? parsedUsers : initialUsersData.users;
-  } catch {
-    return initialUsersData.users;
-  }
+function filterTabUsers(activeTab, users) {
+  if (activeTab === 'admin-awal-tenant') return users.filter((user) => user.role === 'Admin Utama Pesantren');
+  if (activeTab === 'role-platform') return users.filter((user) => user.role !== 'Admin Utama Pesantren');
+  if (activeTab === 'riwayat-akses') return users.filter((user) => user.lastLogin && user.lastLogin !== 'Belum Pernah' && user.lastLogin !== 'Belum pernah');
+  return users;
 }
 
 export default function UsersAndAccess() {
-  // State Data Pengguna & Tab Navigasi SA-03
-  const [usersList, setUsersList] = useState(readUsers);
+  const [usersList, setUsersList] = useState(getSuperAdminUsers);
+  const [tenants] = useState(getSuperAdminTenants);
   const [activeTab, setActiveTab] = useState('akun-platform');
-
-  // State Search & Filter Form
   const [searchKeyword, setSearchKeyword] = useState('');
   const [roleFilter, setRoleFilter] = useState('Semua');
+  const [statusFilter, setStatusFilter] = useState('Semua');
   const [appliedSearch, setAppliedSearch] = useState('');
   const [appliedRole, setAppliedRole] = useState('Semua');
-
-  // State Modal & Drawer
+  const [appliedStatus, setAppliedStatus] = useState('Semua');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [storageError, setStorageError] = useState('');
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(usersList));
-    } catch {
-      // The list remains usable for the current session if storage is unavailable.
-    }
-  }, [usersList]);
+  const metrics = useMemo(() => ({
+    total: usersList.length,
+    aktif: usersList.filter((user) => user.status === 'AKTIF').length,
+    adminAwal: usersList.filter((user) => user.role === 'Admin Utama Pesantren').length,
+    rolePlatform: usersList.filter((user) => user.role !== 'Admin Utama Pesantren').length,
+  }), [usersList]);
 
-  // Tab Menu List SA-03
-  const tabs = [
-    { id: 'akun-platform', label: 'Akun Platform' },
-    { id: 'admin-awal-tenant', label: 'Admin Awal Tenant' },
-    { id: 'role-platform', label: 'Role Platform' },
-    { id: 'riwayat-akses', label: 'Riwayat Akses' },
-  ];
-
-  // Logic Filtering User
   const filteredUsers = useMemo(() => {
-    return usersList.filter((user) => {
-      const matchKeyword =
-        user.name.toLowerCase().includes(appliedSearch.toLowerCase()) ||
-        user.email.toLowerCase().includes(appliedSearch.toLowerCase()) ||
-        user.tenant.toLowerCase().includes(appliedSearch.toLowerCase());
-
+    const query = appliedSearch.trim().toLowerCase();
+    return filterTabUsers(activeTab, usersList).filter((user) => {
+      const matchKeyword = !query
+        || user.name.toLowerCase().includes(query)
+        || user.email.toLowerCase().includes(query)
+        || (user.tenant || '').toLowerCase().includes(query);
       const matchRole = appliedRole === 'Semua' || user.role === appliedRole;
-
-      return matchKeyword && matchRole;
+      const matchStatus = appliedStatus === 'Semua' || user.status === appliedStatus;
+      return matchKeyword && matchRole && matchStatus;
     });
-  }, [usersList, appliedSearch, appliedRole]);
+  }, [usersList, activeTab, appliedSearch, appliedRole, appliedStatus]);
 
-  // Handler Filter Action
+  const setQuickFilter = (status) => {
+    setActiveTab('akun-platform');
+    setAppliedSearch('');
+    setAppliedRole('Semua');
+    setRoleFilter('Semua');
+    setAppliedStatus(status);
+    setStatusFilter(status);
+  };
+
+  const setQuickTab = (tab) => {
+    setActiveTab(tab);
+    setSearchKeyword(''); setAppliedSearch('');
+    setRoleFilter('Semua'); setAppliedRole('Semua');
+    setStatusFilter('Semua'); setAppliedStatus('Semua');
+  };
+
+  const handleInviteSuccess = (newProfile) => {
+    const newUser = {
+      ...newProfile,
+      id: getNextUserId(usersList),
+      status: 'NONAKTIF',
+      avatarBg: 'bg-surface-accent-super-admin',
+      avatarColor: 'text-primary-super-admin',
+      joinedAt: getJakartaTimestamp(),
+      lastLogin: 'Belum pernah',
+    };
+    const updatedUsers = [newUser, ...usersList];
+    if (!saveSuperAdminUsers(updatedUsers)) {
+      setStorageError('Profil tidak tersimpan. Periksa penyimpanan browser dan coba lagi.');
+      return false;
+    }
+    setUsersList(updatedUsers);
+    setStorageError('');
+    return true;
+  };
+
+  const handleStatusChange = (userId, status) => {
+    const updatedUsers = usersList.map((user) => user.id === userId ? { ...user, status } : user);
+    if (!saveSuperAdminUsers(updatedUsers)) {
+      setStorageError('Perubahan status tidak tersimpan. Periksa penyimpanan browser dan coba lagi.');
+      return;
+    }
+    setUsersList(updatedUsers);
+    setSelectedUser((current) => current?.id === userId ? { ...current, status } : current);
+    setStorageError('');
+  };
+
   const handleApplyFilter = () => {
-    setAppliedSearch(searchKeyword);
+    setAppliedSearch(searchKeyword.trim());
     setAppliedRole(roleFilter);
+    setAppliedStatus(statusFilter);
   };
 
   const handleResetFilter = () => {
-    setSearchKeyword('');
-    setRoleFilter('Semua');
-    setAppliedSearch('');
-    setAppliedRole('Semua');
-  };
-
-  // Handler Undang Admin Baru
-  const handleInviteSuccess = (newInvite) => {
-    const newUser = {
-      id: `USR-00${usersList.length + 1}`,
-      name: newInvite.name.trim(),
-      email: newInvite.email,
-      role: newInvite.role,
-      tenant: newInvite.tenant,
-      status: 'AKTIF',
-      avatarBg: 'bg-success-surface',
-      avatarColor: 'text-success-foreground',
-      joinedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      lastLogin: 'Belum Pernah',
-    };
-    setUsersList((prev) => [newUser, ...prev]);
-  };
-
-  const handleOpenDetail = (user) => {
-    setSelectedUser(user);
-    setIsDrawerOpen(true);
+    setSearchKeyword(''); setRoleFilter('Semua'); setStatusFilter('Semua');
+    setAppliedSearch(''); setAppliedRole('Semua'); setAppliedStatus('Semua');
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 font-sans text-ink-super-admin pb-12">
-      
-      {/* 1. Page Header SA-03 */}
+    <div className="mx-auto max-w-7xl space-y-6 pb-12 font-sans text-ink-super-admin">
       <PageHeader
         code="PENGGUNA & HAK AKSES / SA-03"
         role="SUPER ADMIN TKI"
         title="Pengguna & Hak Akses"
-        description="Kelola akun platform dan admin awal tenant sesuai permission; petugas internal pesantren tetap dikelola BO-12."
+        description="Kelola profil admin tenant dan akun peran platform. Perubahan di halaman ini tersimpan sebagai data simulasi lokal."
       >
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('akun-platform');
-              setSearchKeyword('');
-              setRoleFilter('Semua');
-              setAppliedSearch('');
-              setAppliedRole('Semua');
-            }}
-            className="text-xs font-semibold text-ink-super-admin border border-border-super-admin bg-surface-super-admin px-3.5 py-2 rounded-xl hover:bg-surface-accent-super-admin transition-colors"
-          >
-            Lihat akun
-          </button>
-          
-          <button
-            type="button"
-            onClick={() => setIsInviteModalOpen(true)}
-            className="text-xs font-bold text-on-emphasis-super-admin bg-primary-super-admin hover:bg-primary-hover-super-admin px-4 py-2 rounded-xl transition-colors shadow-xs flex items-center gap-1.5"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Tambah profil</span>
-          </button>
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+          <button type="button" onClick={handleResetFilter} className="min-h-10 rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin transition-colors hover:bg-surface-accent-super-admin">Reset filter</button>
+          <button type="button" onClick={() => setIsInviteModalOpen(true)} className="flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-super-admin px-4 py-2 text-xs font-bold text-on-emphasis-super-admin shadow-xs transition-colors hover:bg-primary-hover-super-admin"><UserPlus className="h-4 w-4" /><span>Tambah profil</span></button>
         </div>
       </PageHeader>
 
-      {/* 2. Navigation Tab Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-border-super-admin">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-primary-super-admin text-on-emphasis-super-admin shadow-xs'
-                  : 'bg-surface-super-admin text-muted-super-admin hover:bg-surface-super-admin border border-border-super-admin'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {storageError && <p className="rounded-lg border border-error-border bg-error-surface px-4 py-3 text-sm text-error-foreground" role="alert">{storageError}</p>}
+
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-border-super-admin pb-1" role="tablist" aria-label="Kategori pengguna">
+        {tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`min-h-10 whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${activeTab === tab.id ? 'border-primary-super-admin bg-primary-super-admin text-on-emphasis-super-admin' : 'border-border-super-admin bg-surface-super-admin text-muted-super-admin hover:bg-surface-muted-super-admin'}`}>{tab.label}</button>)}
       </div>
 
-      {/* 3. Grid Metric Cards SA-03 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          title="AKUN SIMULASI"
-          value={initialUsersData.metrics.simulasi.value}
-          desc={initialUsersData.metrics.simulasi.desc}
-          actionText="Lihat Akun"
-          actionIcon={<ArrowRight className="w-3.5 h-3.5" />}
-        />
-        <MetricCard
-          title="AKUN AKTIF"
-          value={initialUsersData.metrics.aktif.value}
-          desc={initialUsersData.metrics.aktif.desc}
-          actionText="Status Layanan"
-          actionIcon={<ArrowRight className="w-3.5 h-3.5" />}
-        />
-        <MetricCard
-          title="ADMIN AWAL TENANT"
-          value={initialUsersData.metrics.adminAwal.value}
-          desc={initialUsersData.metrics.adminAwal.desc}
-          actionText="Keanggotaan"
-          actionIcon={<ArrowRight className="w-3.5 h-3.5" />}
-        />
-        <MetricCard
-          title="ROLE PLATFORM"
-          value={initialUsersData.metrics.rolePlatform.value}
-          desc={initialUsersData.metrics.rolePlatform.desc}
-          actionText="Penugasan"
-          actionIcon={<ArrowRight className="w-3.5 h-3.5" />}
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard title="AKUN SIMULASI" value={metrics.total} desc="Profil tersimpan di browser ini" actionText="Lihat semua" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => setQuickFilter('Semua')} />
+        <MetricCard title="AKUN AKTIF" value={metrics.aktif} desc="Status profil lokal aktif" actionText="Lihat yang aktif" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => setQuickFilter('AKTIF')} />
+        <MetricCard title="ADMIN AWAL TENANT" value={metrics.adminAwal} desc="Peran utama di tenant" actionText="Lihat admin tenant" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => setQuickTab('admin-awal-tenant')} />
+        <MetricCard title="ROLE PLATFORM" value={metrics.rolePlatform} desc="Peran internal platform" actionText="Lihat role platform" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => setQuickTab('role-platform')} />
       </div>
 
-      {/* 4. Section FilterBar Global & Users Table */}
-      <div className="space-y-4 pt-2">
+      <section className="space-y-4 pt-2" aria-label="Daftar pengguna">
         <FilterBar onApply={handleApplyFilter} onReset={handleResetFilter}>
-          {/* Input Search Nama / Email */}
-          <div className="sm:col-span-7">
-            <SearchInput
-              label="Cari pengguna"
-              placeholder="Cari nama atau email..."
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-            />
-          </div>
-
-          {/* Select Dropdown Lingkup Peran */}
-          <div className="sm:col-span-5 space-y-1">
-            <label className="text-xs font-bold text-muted-super-admin">Lingkup peran</label>
-            <Select
-              variant="unstyled"
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs bg-surface-super-admin border border-border-super-admin rounded-xl focus:outline-none focus:ring-1 focus:ring-primary-super-admin text-ink-super-admin font-semibold cursor-pointer"
-            >
-              <option value="Semua">Semua peran</option>
-              <option value="Admin Utama Pesantren">Admin Utama Pesantren</option>
-              <option value="Operator Platform">Operator Platform</option>
-              <option value="Pengawas Transaksi">Pengawas Transaksi</option>
-            </Select>
-          </div>
+          <div className="sm:col-span-6"><SearchInput label="Cari pengguna" placeholder="Nama, email, atau tenant" value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} /></div>
+          <div className="space-y-1 sm:col-span-3"><label htmlFor="user-role-filter" className="text-xs font-bold text-muted-super-admin">Peran</label><Select id="user-role-filter" variant="unstyled" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="Semua">Semua peran</option><option value="Admin Utama Pesantren">Admin Utama Pesantren</option><option value="Operator Platform">Operator Platform</option><option value="Pengawas Transaksi">Pengawas Transaksi</option></Select></div>
+          <div className="space-y-1 sm:col-span-3"><label htmlFor="user-status-filter" className="text-xs font-bold text-muted-super-admin">Status profil</label><Select id="user-status-filter" variant="unstyled" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="Semua">Semua status</option><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option></Select></div>
         </FilterBar>
+        <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-ink-super-admin">{tabs.find((tab) => tab.id === activeTab)?.label}</h2><span className="text-xs text-muted-super-admin">{filteredUsers.length} dari {filterTabUsers(activeTab, usersList).length} profil</span></div>
+        <UsersTable userList={filteredUsers} onOpenDetail={(user) => { setSelectedUser(user); setIsDrawerOpen(true); }} />
+      </section>
 
-        {/* Tabel Data Pengguna Platform */}
-        <UsersTable
-          userList={filteredTenantsUser(activeTab, filteredUsers)}
-          onOpenDetail={handleOpenDetail}
-        />
-      </div>
+      <p className="rounded-2xl border border-border-super-admin bg-surface-super-admin p-4 text-xs leading-relaxed text-muted-super-admin">Profil admin awal yang dibuat bersama tenant akan muncul di sini. Status profil dan data tenant tersimpan di browser ini; pengiriman undangan dan autentikasi admin masih memerlukan backend.</p>
 
-      {/* 5. Callout Banner Penjelasan PRD SA-03 */}
-      <div className="bg-surface-super-admin border border-border-super-admin rounded-2xl p-4 text-xs text-muted-super-admin leading-relaxed shadow-xs">
-        Akun login bersifat global, tetapi role platform tidak otomatis memberikan role tenant. Hak akses setiap tenant diperiksa tersendiri.
-      </div>
-
-      {/* Footer Disclaimer */}
-      <p className="text-[10px] text-muted-super-admin text-center pt-2 leading-relaxed">
-        SPMB - PROV v1.2 - DATA SIMULASI · Prototipe UI tanpa backend. Hak akses nyata wajib diperiksa di server.
-      </p>
-
-      {/* Modal profil admin */}
-      <InviteAdminModal
-        isOpen={isInviteModalOpen}
-        onClose={() => setIsInviteModalOpen(false)}
-        onInviteSuccess={handleInviteSuccess}
-        existingUsers={usersList}
-      />
-
-      {/* Side Drawer Detail Pengguna */}
-      <UserDetailDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        user={selectedUser}
-      />
-
+      <InviteAdminModal isOpen={isInviteModalOpen} onClose={() => setIsInviteModalOpen(false)} onInviteSuccess={handleInviteSuccess} existingUsers={usersList} tenants={tenants} />
+      <UserDetailDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} user={selectedUser} onStatusChange={handleStatusChange} />
     </div>
   );
-}
-
-// Helper Filter Data Berdasarkan Tab Aktif
-function filteredTenantsUser(activeTab, users) {
-  if (activeTab === 'admin-awal-tenant') {
-    return users.filter((u) => u.role === 'Admin Utama Pesantren');
-  }
-  if (activeTab === 'role-platform') {
-    return users.filter((u) => u.role !== 'Admin Utama Pesantren');
-  }
-  return users;
 }

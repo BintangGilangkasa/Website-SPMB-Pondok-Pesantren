@@ -2,6 +2,7 @@ import React from 'react';
 import Button from './Button'; // Memanfaatkan komponen Reusable Button yang sudah ada
 
 export default function PageHeader({
+  code,
   role = 'SUPER ADMIN TKI',
   title,
   description,
@@ -14,11 +15,11 @@ export default function PageHeader({
       <div>
         {/* Label Kode Modul & Role */}
         <p className="text-[11px] font-bold text-muted-super-admin tracking-wider uppercase mb-1 font-sans">
-          {role}
+          {code && <span className="mr-1 text-primary-super-admin">{code}</span>}{role}
         </p>
         
         {/* Judul Utama Halaman */}
-        <h1 className="text-3xl font-serif font-bold text-ink-super-admin tracking-tight">
+        <h1 className="text-3xl font-sans font-bold text-ink-super-admin tracking-tight">
           {title}
         </h1>
         
