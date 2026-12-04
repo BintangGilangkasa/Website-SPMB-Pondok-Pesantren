@@ -18,22 +18,7 @@ export default function LandingPage() {
   const location = useLocation();
   const previewDraft = location.state?.previewDraft;
   const isPreview = Boolean(previewDraft);
-  const { pageData, isLoading, loadFailed, isPublished } = usePublishedLandingPage({ previewDraft });
-
-  if (isLoading) {
-    return <main className="flex min-h-screen items-center justify-center bg-landing-paper px-4 font-sans text-landing-ink" role="status">Memuat informasi pesantren...</main>;
-  }
-
-  if (loadFailed) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-landing-paper px-4 font-sans text-landing-ink">
-        <section className="max-w-lg rounded-2xl border border-warning-border bg-landing-surface p-6 text-center" role="alert">
-          <h1 className="text-xl font-bold">Informasi belum dapat dimuat</h1>
-          <p className="mt-2 text-sm leading-6 text-landing-muted">Coba buka laman ini kembali beberapa saat lagi.</p>
-        </section>
-      </main>
-    );
-  }
+  const { pageData, isPublished } = usePublishedLandingPage({ previewDraft });
 
   if (!isPublished) {
     return (
@@ -67,16 +52,6 @@ export default function LandingPage() {
         <div className="flex flex-col items-center justify-between gap-2 bg-sidebar-deep-super-admin px-4 py-3 text-sm text-white sm:flex-row sm:px-6" role="status">
           <p>Pratinjau draft backoffice. Konten ini belum diterbitkan.</p>
           <Link to="/admin-institusi/landing-page" className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold text-white underline underline-offset-4  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Kembali ke editor</Link>
-        </div>
-      )}
-      {isLoading && (
-        <p className="bg-landing-surface px-4 py-2 text-center text-sm text-landing-muted" role="status" aria-live="polite">
-          Memuat informasi landing page terbaru...
-        </p>
-      )}
-      {loadFailed && (
-        <div className="border-b border-warning-border bg-warning-surface px-4 py-3 text-center text-sm text-warning-foreground" role="alert">
-          Informasi terbaru belum dapat dimuat. Halaman menampilkan konten cadangan.
         </div>
       )}
       <main>

@@ -45,11 +45,11 @@ const ROUTE_TITLES = {
   '/wali-santri/login': 'Masuk Wali Santri | Portal Santri',
   '/wali-santri/beranda': 'Beranda Pendaftaran | Portal Santri',
   '/wali-santri/pendaftaran': 'Pendaftaran Santri | Portal Santri',
-  '/wali-santri/pembayaran': 'Tagihan & Pembayaran | Portal Santri',
-  '/wali-santri/seleksi': 'Seleksi & Pengumuman | Portal Santri',
+  '/wali-santri/tagihan-pembayaran': 'Tagihan & Pembayaran | Portal Santri',
+  '/wali-santri/seleksi-pengumuman': 'Seleksi & Pengumuman | Portal Santri',
   '/wali-santri/daftar-ulang': 'Daftar Ulang | Portal Santri',
   '/wali-santri/notifikasi': 'Notifikasi | Portal Santri',
-  '/wali-santri/akun': 'Akun & Bantuan | Portal Santri',
+  '/wali-santri/akun-bantuan': 'Akun & Bantuan | Portal Santri',
 
   // Admin Institusi
   '/admin-institusi/login': 'Masuk Admin | Admin Institusi',

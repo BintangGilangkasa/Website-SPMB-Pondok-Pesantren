@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, UserPlus } from 'lucide-react';
-import { FilterBar, PageHeader, SearchInput, Select } from '@/components/ui';
+import { Alert, Button, FilterBar, PageHeader, SearchInput, Select } from '@/components/ui';
 import { InviteAdminModal, MetricCard, UserDetailDrawer, UsersTable } from '@/components/super-admin';
 import { getSuperAdminTenants, getSuperAdminUsers, saveSuperAdminUsers } from '@/services/superAdminDataService';
 
@@ -132,18 +132,19 @@ export default function UsersAndAccess() {
         role="SUPER ADMIN TKI"
         title="Pengguna & Hak Akses"
         description="Kelola profil admin tenant dan akun peran platform. Perubahan di halaman ini tersimpan sebagai data simulasi lokal."
-      >
-        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-          <button type="button" onClick={handleResetFilter} className="min-h-10 rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin transition-colors hover:bg-surface-accent-super-admin">Reset filter</button>
-          <button type="button" onClick={() => setIsInviteModalOpen(true)} className="flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-super-admin px-4 py-2 text-xs font-bold text-on-emphasis-super-admin shadow-xs transition-colors hover:bg-primary-hover-super-admin"><UserPlus className="h-4 w-4" /><span>Tambah profil</span></button>
-        </div>
-      </PageHeader>
+        action={(
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="md" onClick={handleResetFilter} className="rounded-xl">
+              Reset filter
+            </Button>
+            <Button variant="primary" size="md" onClick={() => setIsInviteModalOpen(true)} className="rounded-xl px-4 font-bold">
+              <UserPlus className="h-4 w-4" /><span>Tambah profil</span>
+            </Button>
+          </div>
+        )}
+      />
 
-      {storageError && <p className="rounded-lg border border-error-border bg-error-surface px-4 py-3 text-sm text-error-foreground" role="alert">{storageError}</p>}
-
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-border-super-admin pb-1" role="tablist" aria-label="Kategori pengguna">
-        {tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} className={`min-h-10 whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${activeTab === tab.id ? 'border-primary-super-admin bg-primary-super-admin text-on-emphasis-super-admin' : 'border-border-super-admin bg-surface-super-admin text-muted-super-admin hover:bg-surface-muted-super-admin'}`}>{tab.label}</button>)}
-      </div>
+      {storageError && <Alert variant="error" message={storageError} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard title="AKUN SIMULASI" value={metrics.total} desc="Profil tersimpan di browser ini" actionText="Lihat semua" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => setQuickFilter('Semua')} />
@@ -154,11 +155,55 @@ export default function UsersAndAccess() {
 
       <section className="space-y-4 pt-2" aria-label="Daftar pengguna">
         <FilterBar onApply={handleApplyFilter} onReset={handleResetFilter}>
-          <div className="sm:col-span-6"><SearchInput label="Cari pengguna" placeholder="Nama, email, atau tenant" value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} /></div>
-          <div className="space-y-1 sm:col-span-3"><label htmlFor="user-role-filter" className="text-xs font-bold text-muted-super-admin">Peran</label><Select id="user-role-filter" variant="unstyled" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="Semua">Semua peran</option><option value="Admin Utama Pesantren">Admin Utama Pesantren</option><option value="Operator Platform">Operator Platform</option><option value="Pengawas Transaksi">Pengawas Transaksi</option></Select></div>
-          <div className="space-y-1 sm:col-span-3"><label htmlFor="user-status-filter" className="text-xs font-bold text-muted-super-admin">Status profil</label><Select id="user-status-filter" variant="unstyled" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="Semua">Semua status</option><option value="AKTIF">Aktif</option><option value="NONAKTIF">Nonaktif</option></Select></div>
+          <div className="sm:col-span-6">
+            <SearchInput
+              label="Cari pengguna"
+              placeholder="Nama, email, atau tenant"
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              labelClassName="font-bold text-muted-super-admin"
+            />
+          </div>
+          <Select
+            id="user-role-filter"
+            label="Peran"
+            variant="unstyled"
+            value={roleFilter}
+            onChange={(event) => setRoleFilter(event.target.value)}
+            wrapperClassName="space-y-1 sm:col-span-3"
+            labelClassName="font-bold text-muted-super-admin"
+            className="min-h-10 w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"
+          >
+            <option value="Semua">Semua peran</option>
+            <option value="Admin Utama Pesantren">Admin Utama Pesantren</option>
+            <option value="Operator Platform">Operator Platform</option>
+            <option value="Pengawas Transaksi">Pengawas Transaksi</option>
+          </Select>
+          <Select
+            id="user-status-filter"
+            label="Status profil"
+            variant="unstyled"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            wrapperClassName="space-y-1 sm:col-span-3"
+            labelClassName="font-bold text-muted-super-admin"
+            className="min-h-10 w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"
+          >
+            <option value="Semua">Semua status</option>
+            <option value="AKTIF">Aktif</option>
+            <option value="NONAKTIF">Nonaktif</option>
+          </Select>
         </FilterBar>
-        <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-ink-super-admin">{tabs.find((tab) => tab.id === activeTab)?.label}</h2><span className="text-xs text-muted-super-admin">{filteredUsers.length} dari {filterTabUsers(activeTab, usersList).length} profil</span></div>
+
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-ink-super-admin">
+            {tabs.find((tab) => tab.id === activeTab)?.label}
+          </h2>
+          <span className="text-xs text-muted-super-admin">
+            {filteredUsers.length} dari {filterTabUsers(activeTab, usersList).length} profil
+          </span>
+        </div>
+
         <UsersTable userList={filteredUsers} onOpenDetail={(user) => { setSelectedUser(user); setIsDrawerOpen(true); }} />
       </section>
 

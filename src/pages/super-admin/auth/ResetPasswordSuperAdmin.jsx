@@ -89,35 +89,33 @@ export default function ResetPasswordSuperAdmin() {
         <>
           <AuthAlert type="error" message={errorMsg} />
           <form onSubmit={handlePreSubmit} className="space-y-5" noValidate>
-            <div className="space-y-2">
-              <label htmlFor="new-password" className="text-sm font-semibold text-ink-super-admin">Kata sandi baru</label>
-              <PasswordInput
-                id="new-password"
-                name="password"
-                label="Kata sandi baru"
-                autoComplete="new-password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Masukkan kata sandi baru"
-                focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-              />
-            </div>
+            <PasswordInput
+              id="new-password"
+              name="password"
+              label="Kata sandi baru"
+              showLabel
+              autoComplete="new-password"
+              required
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Masukkan kata sandi baru"
+              focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15"
+              className="min-h-12 py-3"
+            />
 
-            <div className="space-y-2">
-              <label htmlFor="confirm-password" className="text-sm font-semibold text-ink-super-admin">Konfirmasi kata sandi</label>
-              <PasswordInput
-                id="confirm-password"
-                name="confirmPassword"
-                label="Konfirmasi kata sandi baru"
-                autoComplete="new-password"
-                required
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                placeholder="Ketik ulang kata sandi baru"
-                focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-              />
-            </div>
+            <PasswordInput
+              id="confirm-password"
+              name="confirmPassword"
+              label="Konfirmasi kata sandi"
+              showLabel
+              autoComplete="new-password"
+              required
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="Ketik ulang kata sandi baru"
+              focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15"
+              className="min-h-12 py-3"
+            />
 
             <div className="space-y-2 rounded-xl border border-border-super-admin bg-surface-muted-super-admin p-4">
               <p className="text-sm font-semibold text-ink-super-admin">Syarat kata sandi</p>
@@ -133,12 +131,7 @@ export default function ResetPasswordSuperAdmin() {
               ))}
             </div>
 
-            <Button
-              type="submit"
-              size="lg"
-              isLoading={isLoading}
-              className="min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-            >
+            <Button type="submit" size="lg" isLoading={isLoading} className="min-h-12 w-full rounded-xl py-3">
               <span>Simpan kata sandi baru</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -160,12 +153,7 @@ export default function ResetPasswordSuperAdmin() {
               <p className="mt-1 text-xs leading-5 text-muted-super-admin">Anda dapat kembali masuk ke console platform.</p>
             </div>
           </div>
-          <Button
-            type="button"
-            size="lg"
-            onClick={() => navigate('/super-admin/login')}
-            className="min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-white hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-          >
+          <Button type="button" size="lg" onClick={() => navigate('/super-admin/login')} className="min-h-12 w-full rounded-xl py-3">
             Masuk ke console <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>

@@ -1,9 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyTableRow,
+  PageHeader,
+  SearchInput,
+  SectionCard,
+  Select,
+} from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdmissionWorkspace } from '@/hooks/useAdmissionWorkspace';
+import { formatRupiah } from '@/utils/formatCurrency';
 import { hasAdminPermission } from '../../../utils/adminPermissions';
-import { formatRupiah, ModuleHeader, SectionCard, SelectField, StatusPill, WorkspaceNotice } from '../../../components/admin-institusi/WorkspaceComponents';
 
 const REPORT_TYPES = [
   { value: 'applications', label: 'Rekap pendaftar' },
@@ -106,24 +116,86 @@ export default function Laporan() {
     URL.revokeObjectURL(url);
   };
 
-  if (!canView) return <div className="mx-auto max-w-7xl rounded-xl border border-error-border bg-error-surface p-5 text-sm text-error-foreground">Akun ini tidak memiliki izin melihat laporan penerimaan.</div>;
+  if (!canView) {
+    return (
+      <Alert variant="error" className="mx-auto max-w-7xl p-5">
+        Akun ini tidak memiliki izin melihat laporan penerimaan.
+      </Alert>
+    );
+  }
 
   const title = REPORT_TYPES.find((item) => item.value === reportType)?.label;
+
   return (
     <div className="mx-auto max-w-7xl space-y-5 pb-10 text-ink-super-admin">
-      <ModuleHeader code="BO-06 · LAPORAN" title="Laporan penerimaan" description="Rekap baca-saja dari data pemilik modul. Hak ekspor dan cetak mengikuti izin laporan." actions={<div className="flex flex-wrap gap-2 print:hidden"><button type="button" onClick={() => window.print()} disabled={!canExport} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-super-admin px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"><Printer className="h-4 w-4" aria-hidden="true" /> Cetak</button><button type="button" onClick={exportCsv} disabled={!canExport} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-admin-institusi px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"><Download className="h-4 w-4" aria-hidden="true" /> Ekspor CSV</button></div>} />
-      <WorkspaceNotice>Laporan contoh tersusun dari data lokal modul. Laporan ini tidak mengubah pendaftar, transaksi, hasil, atau status daftar ulang.</WorkspaceNotice>
-      {!canExport && <p className="rounded-lg border border-warning-border bg-warning-surface p-3 text-sm text-warning-foreground" role="note">Akses ekspor dan cetak memerlukan izin laporan:export.</p>}
-      <div className="grid gap-3 rounded-xl border border-border-super-admin bg-white p-4 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_9rem_9rem_13rem_13rem_minmax(12rem,1.5fr)] print:hidden">
-        <SelectField label="Jenis laporan" value={reportType} onChange={setReportType} options={REPORT_TYPES} />
-        <SelectField label="Periode" value={period} onChange={setPeriod} options={['2026/2027', '2025/2026'].map((value) => ({ value, label: value }))} />
-        <SelectField label="Satuan" value={unit} onChange={setUnit} options={['Semua satuan', 'MTs', 'MA'].map((value) => ({ value, label: value }))} />
-        <SelectField label="Jenis pendaftar" value={applicationType} onChange={setApplicationType} options={['Semua jenis', 'NEW', 'TRANSFER'].map((value) => ({ value, label: value }))} />
-        <SelectField label="Offering" value={offering} onChange={setOffering} options={['Semua offering', ...workspace.capacities.map((item) => item.offering)].map((value) => ({ value, label: value }))} />
-        <label className="block space-y-1.5"><span className="block text-xs font-semibold text-ink-super-admin">Cari di laporan</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nama, nomor, atau status..." className="min-h-11 w-full rounded-lg border border-[#818D9A] px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi" /></label>
+      <PageHeader
+        variant="module"
+        code="BO-06 · LAPORAN"
+        title="Laporan penerimaan"
+        description="Rekap baca-saja dari data pemilik modul. Hak ekspor dan cetak mengikuti izin laporan."
+        actions={(
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <Button variant="secondary" size="lg" onClick={() => window.print()} disabled={!canExport}>
+              <Printer className="h-4 w-4" aria-hidden="true" /> Cetak
+            </Button>
+            <Button variant="primary" size="lg" onClick={exportCsv} disabled={!canExport}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Ekspor CSV
+            </Button>
+          </div>
+        )}
+      />
+
+      <Alert variant="info" role="note" className="text-xs">
+        Laporan contoh tersusun dari data lokal modul. Laporan ini tidak mengubah pendaftar, transaksi, hasil, atau status daftar ulang.
+      </Alert>
+
+      {!canExport && (
+        <Alert variant="warning" role="note">
+          Akses ekspor dan cetak memerlukan izin laporan:export.
+        </Alert>
+      )}
+
+      <div className="grid items-end gap-3 rounded-xl border border-border-super-admin bg-white p-4 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_9rem_9rem_13rem_13rem_minmax(12rem,1.5fr)] print:hidden">
+        <Select label="Jenis laporan" variant="admin" value={reportType} onChange={(event) => setReportType(event.target.value)} options={REPORT_TYPES} />
+        <Select label="Periode" variant="admin" value={period} onChange={(event) => setPeriod(event.target.value)} options={['2026/2027', '2025/2026']} />
+        <Select label="Satuan" variant="admin" value={unit} onChange={(event) => setUnit(event.target.value)} options={['Semua satuan', 'MTs', 'MA']} />
+        <Select label="Jenis pendaftar" variant="admin" value={applicationType} onChange={(event) => setApplicationType(event.target.value)} options={['Semua jenis', 'NEW', 'TRANSFER']} />
+        <Select label="Offering" variant="admin" value={offering} onChange={(event) => setOffering(event.target.value)} options={['Semua offering', ...workspace.capacities.map((item) => item.offering)]} />
+        <SearchInput
+          label="Cari di laporan"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Nama, nomor, atau status..."
+          variant="admin"
+        />
       </div>
+
       <SectionCard title={title + ' · ' + period} description={filteredRows.length + ' baris'}>
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-surface-muted-super-admin text-xs text-muted-super-admin"><tr>{report.columns.map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}</tr></thead><tbody className="divide-y divide-border-super-admin">{filteredRows.length ? filteredRows.map((row, rowIndex) => <tr key={reportType + '-' + rowIndex}>{row.map((value, cellIndex) => <td key={rowIndex + '-' + cellIndex} className="px-4 py-3">{['Menunggu Verifikasi', 'Menunggu Pembayaran', 'Lunas', 'Diterima', 'Tidak Diterima', 'Perlu Koreksi', 'Bermasalah'].includes(String(value)) ? <StatusPill>{value}</StatusPill> : value}</td>)}</tr>) : <tr><td colSpan={report.columns.length} className="px-4 py-10 text-center text-sm text-muted-super-admin">{period === '2025/2026' ? 'Belum ada data untuk periode ini.' : 'Tidak ada data yang cocok dengan filter.'}</td></tr>}</tbody></table></div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="bg-surface-muted-super-admin text-xs text-muted-super-admin">
+              <tr>{report.columns.map((column) => <th key={column} className="px-4 py-3 font-semibold">{column}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-border-super-admin">
+              {filteredRows.length ? filteredRows.map((row, rowIndex) => (
+                <tr key={reportType + '-' + rowIndex}>
+                  {row.map((value, cellIndex) => (
+                    <td key={rowIndex + '-' + cellIndex} className="px-4 py-3">
+                      {['Menunggu Verifikasi', 'Menunggu Pembayaran', 'Lunas', 'Diterima', 'Tidak Diterima', 'Perlu Koreksi', 'Bermasalah'].includes(String(value))
+                        ? <Badge variant={value} size="md" shape="rounded">{value}</Badge>
+                        : value}
+                    </td>
+                  ))}
+                </tr>
+              )) : (
+                <EmptyTableRow
+                  colSpan={report.columns.length}
+                  emptyText={period === '2025/2026' ? 'Belum ada data untuk periode ini.' : 'Tidak ada data yang cocok dengan filter.'}
+                />
+              )}
+            </tbody>
+          </table>
+        </div>
       </SectionCard>
       <p className="text-xs text-muted-super-admin print:hidden">Indikator laporan membedakan jumlah pengajuan, anak unik, peserta diterima, dan daftar ulang selesai. Data lintas tenant tidak tersedia pada backoffice tenant.</p>
     </div>

@@ -1,6 +1,6 @@
 import { Activity, AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCircle2, ClipboardList, FileText, UserRound, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import PortalPageHeading from '@/components/santri/PortalPageHeading';
+import { Badge, Button, PageHeader, StatCard } from '@/components/ui';
 import { landingPageData } from '@/data/landingPageData';
 
 const summaryCards = [
@@ -51,38 +51,6 @@ const reminders = [
   { title: 'Jadwal seleksi', detail: 'Informasi jadwal akan tampil setelah diterbitkan.', icon: CalendarClock },
 ];
 
-const statusStyles = {
-  VERIFIED: 'border-success-border bg-success-surface text-success-foreground',
-  NEEDS_CORRECTION: 'border-warning-border bg-warning-surface text-warning-foreground',
-  UNPAID: 'border-warning-border bg-warning-surface text-warning-foreground',
-  'BELUM ADA TAGIHAN': 'border-border-super-admin bg-surface-muted-super-admin text-muted-super-admin',
-  'BELUM DIUMUMKAN': 'border-info-border bg-info-surface text-info-foreground',
-  'BELUM TERSEDIA': 'border-border-super-admin bg-surface-muted-super-admin text-muted-super-admin',
-};
-
-function StatusChip({ children: label }) {
-  return (
-    <span className={`inline-flex min-h-6 items-center rounded-full border px-2 text-[10px] font-semibold ${statusStyles[label] || 'border-border-super-admin bg-surface-muted-super-admin text-muted-super-admin'}`}>
-      {label.replaceAll('_', ' ')}
-    </span>
-  );
-}
-
-function SummaryCard({ label, value, note, icon: Icon }) {
-  return (
-    <article className="rounded-xl border border-border-super-admin bg-surface-super-admin p-4">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold leading-5 text-muted-super-admin">{label}</p>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-info-surface text-info-foreground">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-2 text-2xl font-bold leading-none text-ink-super-admin">{value}</p>
-      <p className="mt-2 text-[11px] leading-4 text-muted-super-admin">{note}</p>
-    </article>
-  );
-}
-
 function ChildCard({ child }) {
   const ActionIcon = child.actionIcon;
 
@@ -96,7 +64,7 @@ function ChildCard({ child }) {
             <p className="mt-1 text-xs leading-5 text-muted-super-admin">{child.path}</p>
           </div>
         </div>
-        <StatusChip>{child.administration}</StatusChip>
+        <Badge variant={child.administration}>{child.administration.replaceAll('_', ' ')}</Badge>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-border-super-admin py-3">
@@ -107,46 +75,48 @@ function ChildCard({ child }) {
       <dl className="grid gap-2 py-3 sm:grid-cols-2">
         <div className="rounded-lg bg-surface-muted-super-admin p-3">
           <dt className="text-[10px] text-muted-super-admin">Administrasi</dt>
-          <dd className="mt-2"><StatusChip>{child.administration}</StatusChip></dd>
+          <dd className="mt-2"><Badge variant={child.administration}>{child.administration.replaceAll('_', ' ')}</Badge></dd>
         </div>
         <div className="rounded-lg bg-surface-muted-super-admin p-3">
           <dt className="text-[10px] text-muted-super-admin">Pembayaran</dt>
-          <dd className="mt-2"><StatusChip>{child.payment}</StatusChip></dd>
+          <dd className="mt-2"><Badge variant={child.payment}>{child.payment.replaceAll('_', ' ')}</Badge></dd>
         </div>
         <div className="rounded-lg bg-surface-muted-super-admin p-3">
-          <dt className="text-[10px] text-muted-super-admin">Seleksi & hasil</dt>
-          <dd className="mt-2"><StatusChip>{child.selection}</StatusChip></dd>
+          <dt className="text-[10px] text-muted-super-admin">Seleksi &amp; hasil</dt>
+          <dd className="mt-2"><Badge variant={child.selection}>{child.selection.replaceAll('_', ' ')}</Badge></dd>
         </div>
         <div className="rounded-lg bg-surface-muted-super-admin p-3">
           <dt className="text-[10px] text-muted-super-admin">Daftar ulang</dt>
-          <dd className="mt-2"><StatusChip>{child.reRegistration}</StatusChip></dd>
+          <dd className="mt-2"><Badge variant={child.reRegistration}>{child.reRegistration.replaceAll('_', ' ')}</Badge></dd>
         </div>
       </dl>
 
       <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-        <Link to="/wali-santri/seleksi-pengumuman" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-border-super-admin px-3 text-xs font-semibold text-ink-super-admin hover:bg-surface-muted-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri">
+        <Button as={Link} to="/wali-santri/seleksi-pengumuman" variant="secondary" size="lg" className="flex-1 text-xs">
           <Activity className="h-4 w-4" aria-hidden="true" /> Lihat status lengkap
-        </Link>
-        <Link to={child.actionPath} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary-portal-santri px-3 text-xs font-semibold text-white hover:bg-landing-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri focus-visible:ring-offset-2">
+        </Button>
+        <Button as={Link} to={child.actionPath} variant="primary" size="lg" className="flex-1 text-xs">
           <ActionIcon className="h-4 w-4" aria-hidden="true" /> {child.action}
-        </Link>
+        </Button>
       </div>
     </article>
   );
-} 
+}
 
 export default function BerandaPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-
-      <PortalPageHeading
+      <PageHeader
+        variant="portal"
         eyebrow="PORTAL WALI · CP-01"
         title="Beranda pendaftaran"
         description="Pantau status anak dan pengajuan melalui satu halaman. Status administrasi, pembayaran, seleksi, dan daftar ulang tampil berdasarkan data yang tersedia."
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {summaryCards.map((card) => <SummaryCard key={card.label} {...card} />)}
+        {summaryCards.map((card) => (
+          <StatCard key={card.label} {...card} />
+        ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,1fr)]">
@@ -160,12 +130,12 @@ export default function BerandaPage() {
               <h2 id="attention-title" className="mt-2 text-base font-bold text-ink-super-admin">Perbaikan dokumen perlu ditindaklanjuti</h2>
               <p className="mt-2 text-sm leading-6 text-muted-super-admin">Anak B (Simulasi) - Nomor Pengajuan B. Periksa catatan koreksi administrasi pada pendaftaran.</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link to="/wali-santri/pendaftaran" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-portal-santri px-3 text-xs font-semibold text-white hover:bg-landing-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri focus-visible:ring-offset-2">
+                <Button as={Link} to="/wali-santri/pendaftaran" variant="primary" size="lg" className="px-3 text-xs">
                   <FileText className="h-4 w-4" aria-hidden="true" /> Perbaiki berkas
-                </Link>
-                <a href="#status-anak" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-super-admin bg-white px-3 text-xs font-semibold text-ink-super-admin hover:bg-surface-accent-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri">
+                </Button>
+                <Button as="a" href="#status-anak" variant="secondary" size="lg" className="px-3 text-xs">
                   Lihat status anak
-                </a>
+                </Button>
               </div>
             </div>
           </div>
@@ -183,13 +153,13 @@ export default function BerandaPage() {
         </section>
       </div>
 
-      <section id="status-anak" aria-labelledby="children-title" className="space-y-3 scroll-mt-20">
+      <section id="status-anak" aria-labelledby="children-title" className="scroll-mt-20 space-y-3">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="children-title" className="text-lg font-bold text-ink-super-admin">Status setiap anak</h2>
             <p className="mt-1 text-sm text-muted-super-admin">Data simulasi untuk menampilkan susunan informasi pada beranda.</p>
           </div>
-          <span className="self-start rounded-full border border-info-border bg-info-surface px-3 py-1.5 text-[11px] font-semibold text-info-foreground">2 pengajuan - periode simulasi</span>
+          <Badge variant="info" size="md" className="self-start">2 pengajuan - periode simulasi</Badge>
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
           {children.map((child) => <ChildCard key={child.id} child={child} />)}
@@ -219,7 +189,7 @@ export default function BerandaPage() {
 
         <section aria-labelledby="reminders-title" className="rounded-2xl border border-border-super-admin bg-surface-super-admin p-5">
           <div className="flex items-center justify-between gap-3 border-b border-border-super-admin pb-3">
-            <h2 id="reminders-title" className="text-sm font-bold text-ink-super-admin">Tenggat & pengingat</h2>
+            <h2 id="reminders-title" className="text-sm font-bold text-ink-super-admin">Tenggat &amp; pengingat</h2>
             <Link to="/wali-santri/notifikasi" aria-label="Lihat notifikasi" className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary-portal-santri hover:bg-surface-accent-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri">
               <Bell className="h-4 w-4" aria-hidden="true" />
             </Link>

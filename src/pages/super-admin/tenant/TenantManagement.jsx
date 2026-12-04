@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus } from 'lucide-react';
-import { FilterBar, PageHeader, SearchInput, Select } from '@/components/ui';
+import { Alert, FilterBar, PageHeader, SearchInput, Select } from '@/components/ui';
 import { MetricCard, TenantDetailDrawer, TenantTable } from '@/components/super-admin';
 import { useAuth } from '@/hooks/useAuth';
 import { getSuperAdminTenants, updateTenantStatus } from '@/services/superAdminDataService';
@@ -65,9 +65,13 @@ export default function TenantManagement() {
         onActionClick={() => navigate('/super-admin/tenant/tambah')}
       />
 
-      {location.state?.createdTenant && <p className="rounded-lg border border-success-border bg-success-surface px-4 py-3 text-sm text-success-foreground" role="status">Tenant “{location.state.createdTenant}” berhasil ditambahkan. Profil admin awal sudah tersedia di menu Pengguna.</p>}
+      {location.state?.createdTenant && (
+        <Alert variant="success" role="status">
+          Tenant “{location.state.createdTenant}” berhasil ditambahkan. Profil admin awal sudah tersedia di menu Pengguna.
+        </Alert>
+      )}
 
-      {storageError && <p className="rounded-lg border border-error-border bg-error-surface px-4 py-3 text-sm text-error-foreground" role="alert">{storageError}</p>}
+      {storageError && <Alert variant="error" message={storageError} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard title="TOTAL TENANT" value={metrics.total} desc="Seluruh organisasi terdaftar" actionText="Lihat semua" actionIcon={<ArrowRight className="h-3.5 w-3.5" />} onClick={() => applyStatus('Semua')} />
@@ -82,19 +86,34 @@ export default function TenantManagement() {
           <span className="text-xs text-muted-super-admin">{filteredTenants.length} dari {tenants.length} tenant</span>
         </div>
 
-        <FilterBar onApply={() => { setAppliedSearch(searchKeyword.trim()); setAppliedStatus(statusFilter); }} onReset={() => { setSearchKeyword(''); setStatusFilter('Semua'); setAppliedSearch(''); setAppliedStatus('Semua'); }}>
+        <FilterBar
+          onApply={() => { setAppliedSearch(searchKeyword.trim()); setAppliedStatus(statusFilter); }}
+          onReset={() => { setSearchKeyword(''); setStatusFilter('Semua'); setAppliedSearch(''); setAppliedStatus('Semua'); }}
+        >
           <div className="sm:col-span-7">
-            <SearchInput label="Cari nama institusi" placeholder="Nama, kode, atau alamat portal" value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} />
+            <SearchInput
+              label="Cari nama institusi"
+              placeholder="Nama, kode, atau alamat portal"
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              labelClassName="font-bold text-muted-super-admin"
+            />
           </div>
-          <div className="space-y-1 sm:col-span-5">
-            <label htmlFor="tenant-status-filter" className="text-xs font-bold text-muted-super-admin">Status</label>
-            <Select id="tenant-status-filter" variant="unstyled" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full cursor-pointer rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin focus:outline-none focus:ring-1 focus:ring-primary-super-admin">
-              <option value="Semua">Semua status</option>
-              <option value="AKTIF">Aktif</option>
-              <option value="BELUM_AKTIF">Belum aktif</option>
-              <option value="TERTANGGUHKAN">Ditangguhkan</option>
-            </Select>
-          </div>
+          <Select
+            id="tenant-status-filter"
+            label="Status"
+            variant="unstyled"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            wrapperClassName="sm:col-span-5"
+            labelClassName="font-bold text-muted-super-admin"
+            className="min-h-10 w-full cursor-pointer rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin focus:outline-none focus:ring-1 focus:ring-primary-super-admin"
+          >
+            <option value="Semua">Semua status</option>
+            <option value="AKTIF">Aktif</option>
+            <option value="BELUM_AKTIF">Belum aktif</option>
+            <option value="TERTANGGUHKAN">Ditangguhkan</option>
+          </Select>
         </FilterBar>
 
         <TenantTable tenantList={filteredTenants} onOpenDetail={(tenant) => { setSelectedTenant(tenant); setIsDrawerOpen(true); }} />

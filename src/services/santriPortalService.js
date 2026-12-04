@@ -372,7 +372,7 @@ export function submitPortalPaymentProof(scope, invoiceId, proof) {
         message: `Bukti untuk tagihan ${invoice.id} menunggu konfirmasi pesantren.`,
         applicationId: application.id,
         childName: application.childName,
-        href: `/santri/pembayaran?invoiceId=${encodeURIComponent(invoice.id)}`,
+        href: `/wali-santri/tagihan-pembayaran?invoiceId=${encodeURIComponent(invoice.id)}`,
       }),
     };
   });

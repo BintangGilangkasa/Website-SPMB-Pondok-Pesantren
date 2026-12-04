@@ -92,7 +92,7 @@ export default function Sidebar({ isOpen, onClose }) {
               S
             </div>
             <div>
-              <p className="font-serif text-sm font-bold text-on-emphasis-super-admin leading-tight">
+              <p className="font-sans text-sm font-bold text-on-emphasis-super-admin leading-tight">
                 SPMB
               </p>
               <p className="mt-0.5 text-[11px] text-sidebar-muted-super-admin">

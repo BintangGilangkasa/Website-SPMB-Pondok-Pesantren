@@ -90,6 +90,34 @@ html {
     }
 }
 
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .payment-report-print,
+    .payment-report-print * {
+        visibility: visible;
+    }
+
+    .payment-report-print {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        padding: 1rem;
+        background: white;
+    }
+
+    .payment-report-print .overflow-x-auto {
+        overflow: visible !important;
+    }
+
+    .payment-report-print table {
+        min-width: 0 !important;
+        font-size: 10pt;
+    }
+}
+
 body {
     background-color: var(--color-background-super-admin);
     color: var(--color-ink-super-admin);

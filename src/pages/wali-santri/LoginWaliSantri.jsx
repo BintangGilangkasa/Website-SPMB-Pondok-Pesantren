@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Bell, ClipboardCheck, Eye, EyeOff, LockKeyhole, Mail, Wallet } from 'lucide-react';
+import { ArrowRight, Bell, ClipboardCheck, LockKeyhole, Mail, Wallet } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AuthAlert } from '@/components/ui';
+import { Alert, AuthAlert, Button, Input, PasswordInput } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { landingPageData } from '@/data/landingPageData';
 import { SANTRI_PORTAL } from '@/data/santriPortalData';
-import { authenticateWaliSantri, isWaliSantriAuthApiConfigured } from '@/services/waliSantriAuthService';
 import { getPostLoginPath } from '@/utils/authRedirect';
 
 const portalFeatures = [
@@ -18,13 +17,10 @@ export default function LoginWaliSantri() {
   const location = useLocation();
   const navigate = useNavigate();
   const { login } = useAuth();
-  const apiConfigured = isWaliSantriAuthApiConfigured();
-  const canSimulateLogin = import.meta.env.DEV && !apiConfigured;
   const tenantId = new URLSearchParams(location.search).get('tenantId') || undefined;
   const institutionName = location.state?.institutionName || landingPageData.institution.name;
   const contactEmail = location.state?.contactEmail || landingPageData.institution.contactEmail;
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,26 +30,21 @@ export default function LoginWaliSantri() {
     setIsSubmitting(true);
 
     try {
-      if (canSimulateLogin) {
-        if (formData.password.length < 6) {
-          throw new Error('Kata sandi simulasi harus berisi minimal 6 karakter.');
-        }
-
-        const email = formData.email.trim().toLowerCase();
-        const user = {
-          id: `demo-wali-${email}`,
-          name: 'Wali Santri (Simulasi)',
-          email,
-          role: 'wali_santri',
-          tenantId: tenantId || SANTRI_PORTAL.tenantId,
-          isDemo: true,
-        };
-        window.localStorage.removeItem('token');
-        login(user);
-      } else {
-        const { user, token } = await authenticateWaliSantri({ ...formData, tenantId });
-        login({ ...user, tenantId: user.tenantId || tenantId }, token);
+      if (formData.password.length < 6) {
+        throw new Error('Kata sandi simulasi harus berisi minimal 6 karakter.');
       }
+
+      const email = formData.email.trim().toLowerCase();
+      const user = {
+        id: `demo-wali-${email}`,
+        name: 'Wali Santri (Simulasi)',
+        email,
+        role: 'wali_santri',
+        tenantId: tenantId || SANTRI_PORTAL.tenantId,
+        isDemo: true,
+      };
+      window.localStorage.removeItem('token');
+      login(user);
       navigate(getPostLoginPath(location, '/wali-santri/beranda'), { replace: true });
     } catch (error) {
       setErrorMessage(error.message || 'Login belum berhasil. Silakan coba lagi.');
@@ -117,78 +108,55 @@ export default function LoginWaliSantri() {
               </div>
             </div>
 
-            {canSimulateLogin && (
-              <p role="status" className="mb-5 rounded-xl border border-info-border bg-info-surface px-4 py-3 text-xs leading-5 text-info-foreground">
-                Mode simulasi lokal aktif. Masukkan email valid dan kata sandi minimal 6 karakter untuk membuka portal dengan data contoh. Sesi hanya disimpan di browser ini.
-              </p>
-            )}
-            {!apiConfigured && !canSimulateLogin && (
-              <p role="status" className="mb-5 rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs leading-5 text-warning-foreground">
-                Layanan login belum terhubung ke server. Form ini siap digunakan setelah API autentikasi dikonfigurasi.
-              </p>
-            )}
+            <Alert variant="info" className="mb-5 text-xs leading-5">
+              Mode simulasi lokal aktif. Masukkan email valid dan kata sandi minimal 6 karakter untuk membuka portal dengan data contoh. Sesi hanya disimpan di browser ini.
+            </Alert>
             <AuthAlert type="error" message={errorMessage} />
 
             <form onSubmit={handleSubmit} className="mt-5 space-y-5">
-              <div className="space-y-2">
-                <label htmlFor="wali-email" className="block text-sm font-semibold text-ink-super-admin">Email akun wali</label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute inset-y-0 left-0 my-auto ml-3.5 h-4 w-4 text-muted-super-admin" aria-hidden="true" />
-                  <input
-                    id="wali-email"
-                    name="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    value={formData.email}
-                    onChange={(event) => {
-                      setFormData((current) => ({ ...current, email: event.target.value }));
-                      setErrorMessage('');
-                    }}
-                    placeholder="nama@email.com"
-                    className="min-h-12 w-full rounded-xl border border-border-super-admin bg-surface-muted-super-admin py-3 pl-10 pr-4 text-sm text-ink-super-admin outline-none transition-colors placeholder:text-muted-super-admin focus:border-primary-portal-santri focus:bg-white focus:ring-2 focus:ring-primary-portal-santri/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"
-                  />
-                </div>
-              </div>
+              <Input
+                id="wali-email"
+                name="email"
+                label="Email akun wali"
+                type="email"
+                autoComplete="username"
+                required
+                leftIcon={Mail}
+                size="lg"
+                value={formData.email}
+                onChange={(event) => {
+                  setFormData((current) => ({ ...current, email: event.target.value }));
+                  setErrorMessage('');
+                }}
+                placeholder="nama@email.com"
+                className="min-h-12 rounded-xl bg-surface-muted-super-admin py-3 pl-10 pr-4 focus:border-primary-portal-santri focus:bg-white focus:ring-2 focus:ring-primary-portal-santri/15 focus-visible:outline-primary-portal-santri"
+              />
 
-              <div className="space-y-2">
-                <label htmlFor="wali-password" className="block text-sm font-semibold text-ink-super-admin">Kata sandi</label>
-                <div className="relative">
-                  <LockKeyhole className="pointer-events-none absolute inset-y-0 left-0 my-auto ml-3.5 h-4 w-4 text-muted-super-admin" aria-hidden="true" />
-                  <input
-                    id="wali-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={formData.password}
-                    onChange={(event) => {
-                      setFormData((current) => ({ ...current, password: event.target.value }));
-                      setErrorMessage('');
-                    }}
-                    placeholder="Masukkan kata sandi"
-                    className="min-h-12 w-full rounded-xl border border-border-super-admin bg-surface-muted-super-admin py-3 pl-10 pr-12 text-sm text-ink-super-admin outline-none transition-colors placeholder:text-muted-super-admin focus:border-primary-portal-santri focus:bg-white focus:ring-2 focus:ring-primary-portal-santri/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    aria-controls="wali-password"
-                    className="absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted-super-admin hover:bg-surface-accent-super-admin hover:text-ink-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                  </button>
-                </div>
-              </div>
+              <PasswordInput
+                id="wali-password"
+                name="password"
+                label="Kata sandi"
+                showLabel
+                autoComplete="current-password"
+                required
+                value={formData.password}
+                onChange={(event) => {
+                  setFormData((current) => ({ ...current, password: event.target.value }));
+                  setErrorMessage('');
+                }}
+                focusRingClass="focus:border-primary-portal-santri focus:ring-primary-portal-santri/15 focus-visible:outline-primary-portal-santri"
+                className="min-h-12 border-border-super-admin py-3"
+              />
 
-              <button
+              <Button
                 type="submit"
-                disabled={isSubmitting}
-                className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary-portal-santri px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-landing-brand-hover disabled:cursor-wait disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-portal-santri focus-visible:ring-offset-2"
+                size="lg"
+                isLoading={isSubmitting}
+                className="group min-h-12 w-full rounded-xl bg-primary-portal-santri py-3 font-bold text-white hover:bg-landing-brand-hover"
               >
-                {isSubmitting ? (canSimulateLogin ? 'Menyiapkan simulasi...' : 'Memeriksa akun...') : 'Masuk ke portal'}
-                {!isSubmitting && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
-              </button>
+                <span>Masuk ke portal</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Button>
             </form>
 
             <div className="mt-6 flex flex-col gap-3 border-t border-border-super-admin pt-5 text-center text-xs leading-5 text-muted-super-admin sm:flex-row sm:items-center sm:justify-between sm:text-left">

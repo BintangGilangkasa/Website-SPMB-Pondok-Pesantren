@@ -1,10 +1,10 @@
 # Kontrak API landing page
 
-Dokumen ini menyiapkan batas integrasi frontend untuk backend yang akan dibuat. Path endpoint terpusat di `src/services/landingPageService.js` agar mudah disesuaikan bila backend memakai route berbeda.
+Dokumen ini menjadi referensi kontrak untuk integrasi backend di kemudian hari. Frontend saat ini belum memanggil endpoint berikut dan berjalan memakai data lokal.
 
-Set nilai `VITE_API_BASE_URL` di `.env` ke origin API, tanpa slash di akhir. Tanpa nilai tersebut, editor menyimpan draft, versi terbit lokal, dan status website di browser yang sama. Mode lokal hanya untuk pratinjau; perubahan belum dapat diakses pengguna dari perangkat lain.
+Saat integrasi dimulai, base URL API dapat diatur melalui environment frontend. Untuk saat ini, editor menyimpan draft, versi terbit lokal, dan status website di browser yang sama.
 
-Service mengirim token sebagai `Authorization: Bearer <token>` dari `localStorage.token` untuk endpoint admin. Sesuaikan hanya `src/services/landingPageService.js` jika backend memakai mekanisme sesi atau token yang berbeda.
+Autentikasi endpoint admin dan upload media juga belum diterapkan di frontend.
 
 ## Endpoint
 

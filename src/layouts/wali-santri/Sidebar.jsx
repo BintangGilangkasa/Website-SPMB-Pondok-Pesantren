@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Home, LogOut, Newspaper, Settings, Users, Wallet, X, BellCheck } from 'lucide-react';
 import { ModalConfirm, Profile } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
-import { landingPageData } from '@/data/landingPageData';
 import logo from '../../assets/icons/tki.svg';
 
 const navigationItems = [

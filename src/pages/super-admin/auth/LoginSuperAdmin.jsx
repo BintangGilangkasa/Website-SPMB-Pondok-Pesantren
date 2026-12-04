@@ -95,18 +95,30 @@ export default function LoginSuperAdmin() {
             type="email"
             autoComplete="username"
             required
+            size="lg"
             value={formData.email}
             onChange={(event) => {
               setFormData((current) => ({ ...current, email: event.target.value }));
               if (errorMsg) setErrorMsg('');
             }}
             placeholder="superadmin@tki.co.id"
-            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15"
           />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="super-admin-password" className="text-sm font-semibold text-ink-super-admin">Kata sandi</label>
+          <PasswordInput
+            id="super-admin-password"
+            label="Kata sandi"
+            showLabel
+            autoComplete="current-password"
+            required
+            value={formData.password}
+            onChange={(event) => {
+              setFormData((current) => ({ ...current, password: event.target.value }));
+              if (errorMsg) setErrorMsg('');
+            }}
+            focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15"
+            className="min-h-12 py-3"
+            labelAction={(
               <button
                 type="button"
                 onClick={switchToForgotMode}
@@ -114,25 +126,14 @@ export default function LoginSuperAdmin() {
               >
                 Lupa sandi?
               </button>
-            </div>
-            <PasswordInput
-              id="super-admin-password"
-              autoComplete="current-password"
-              required
-              value={formData.password}
-              onChange={(event) => {
-                setFormData((current) => ({ ...current, password: event.target.value }));
-                if (errorMsg) setErrorMsg('');
-              }}
-              focusRingClass="focus:border-primary-super-admin focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-            />
-          </div>
+            )}
+          />
 
           <Button
             type="submit"
             size="lg"
             isLoading={isLoading}
-            className="mt-1 min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+            className="mt-1 min-h-12 w-full rounded-xl py-3"
           >
             <span>Masuk ke console</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -148,20 +149,16 @@ export default function LoginSuperAdmin() {
                 type="email"
                 autoComplete="email"
                 required
+                size="lg"
                 value={resetEmail}
                 onChange={(event) => {
                   setResetEmail(event.target.value);
                   if (errorMsg) setErrorMsg('');
                 }}
                 placeholder="superadmin@tki.co.id"
-                className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+                className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 focus:border-primary-super-admin focus:ring-2 focus:ring-primary-super-admin/15"
               />
-              <Button
-                type="submit"
-                size="lg"
-                isLoading={isResetLoading}
-                className="min-h-12 w-full rounded-xl bg-primary-super-admin py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
-              >
+              <Button type="submit" size="lg" isLoading={isResetLoading} className="min-h-12 w-full rounded-xl py-3">
                 <span>Kirim instruksi pemulihan</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
@@ -177,22 +174,23 @@ export default function LoginSuperAdmin() {
               </div>
               <Button
                 type="button"
-                size="md"
+                size="lg"
                 onClick={() => navigate(`/super-admin/reset-password?email=${encodeURIComponent(resetEmail)}&token=simulasi-token-tki`)}
-                className="min-h-11 w-full rounded-xl bg-primary-super-admin text-white hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+                className="w-full rounded-xl"
               >
                 Buka halaman atur ulang sandi
               </Button>
             </div>
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="lg"
             onClick={switchToLoginMode}
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold text-muted-super-admin hover:bg-surface-muted-super-admin hover:text-primary-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-super-admin"
+            className="w-full hover:bg-surface-muted-super-admin hover:text-primary-super-admin"
           >
             Kembali ke halaman masuk
-          </button>
+          </Button>
         </div>
       )}
     </AuthSplitLayout>

@@ -1,5 +1,5 @@
 {
-  "name": "super-admin",
+  "name": "spmb-tki-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.4",
-    "axios": "^1.21.0",
     "lucide-react": "^1.68.0",
     "react": "^19.3.1",
     "react-charts": "^3.0.0-beta.57",

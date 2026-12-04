@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, PageHeader, DonutChart } from '@/components/ui';
+import { Badge, Button, DonutChart, PageHeader, Tabs } from '@/components/ui';
 import {
   DashboardChart,
   HealthStatusWidget,
   MetricCard,
-  SubNavTabs,
   TenantStatusWidget,
-} from '@/components/super-admin/dashboard/index';
+} from '@/components/super-admin';
 
 import { mockDashboardData } from '../../../data/mockSuperAdminData';
 import { initialTransactionsData } from '../../../data/transactionsData';
@@ -179,17 +178,7 @@ function TransaksiPlatform({ transactions }) {
                   <td className="px-5 py-3 font-semibold text-ink-super-admin">{transaction.amount}</td>
                   <td className="px-5 py-3 text-muted-super-admin">{transaction.timestamp}</td>
                   <td className="px-5 py-3">
-                    <Badge
-                      variant={
-                        transaction.status === 'PAID'
-                          ? 'AKTIF'
-                          : transaction.status === 'PENDING'
-                            ? 'Perhatian'
-                            : 'TERTANGGUHKAN'
-                      }
-                    >
-                      {transaction.status}
-                    </Badge>
+                    <Badge variant={transaction.status}>{transaction.status}</Badge>
                   </td>
                 </tr>
               ))}
@@ -254,25 +243,31 @@ export default function DashboardPlatform() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-12 font-sans text-ink-super-admin">
-      <div className="flex flex-col justify-between gap-4 border-b border-border-super-admin pb-4 sm:flex-row sm:items-center">
-        <PageHeader
-          role="SUPER ADMIN TKI"
-          title={activeTab === 'overview' ? 'Dashboard Platform' : `Ringkasan ${activeTabLabel}`}
-          description="Pantau tenant, pengajuan, transaksi, dan kesehatan integrasi platform."
-        />
-        <button
-          type="button"
-          className="min-h-11 self-start rounded-lg border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin transition-colors hover:bg-surface-accent-super-admin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-super-admin sm:self-auto"
-          onClick={() => navigate('/super-admin/users-access')}
-        >
-          Kelola Pengguna
-        </button>
-      </div>
+      <PageHeader
+        role="SUPER ADMIN TKI"
+        title={activeTab === 'overview' ? 'Dashboard Platform' : `Ringkasan ${activeTabLabel}`}
+        description="Pantau tenant, pengajuan, transaksi, dan kesehatan integrasi platform."
+        bordered
+        action={(
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={() => navigate('/super-admin/users-access')}
+            className="text-xs"
+          >
+            Kelola Pengguna
+          </Button>
+        )}
+      />
 
-      <SubNavTabs
-        tabs={dashboardTabs}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
+      <Tabs
+        items={dashboardTabs}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Sub-navigasi dashboard platform"
+        variant="underline"
+        idPrefix="dashboard-tab"
+        panelId="dashboard-tab-panel"
       />
 
       <div

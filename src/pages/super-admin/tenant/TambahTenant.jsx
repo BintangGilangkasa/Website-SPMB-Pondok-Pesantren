@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Building2, Save } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input, PageHeader, Select } from '@/components/ui';
+import { Alert, Button, Input, PageHeader, Select } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import {
   createTenantRecord,
@@ -112,7 +112,7 @@ export default function TambahTenant() {
       <Button variant="ghost" size="sm" onClick={() => navigate('/super-admin/tenant')} className="min-h-10 px-2 text-muted-super-admin"><ArrowLeft className="h-4 w-4" />Kembali ke daftar tenant</Button>
 
       <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border-super-admin bg-surface-super-admin p-5 shadow-xs sm:p-7">
-        {error && <p role="alert" className="rounded-lg border border-error-border bg-error-surface px-4 py-3 text-sm text-error-foreground">{error}</p>}
+        {error && <Alert variant="error" message={error} />}
 
         <section className="space-y-4" aria-labelledby="institution-info-title">
           <div className="flex items-center gap-3 border-b border-border-super-admin pb-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-surface text-primary-super-admin"><Building2 className="h-4 w-4" /></span><div><h2 id="institution-info-title" className="text-sm font-bold text-ink-super-admin">Informasi institusi</h2><p className="mt-0.5 text-xs text-muted-super-admin">Data ini tampil di daftar tenant platform.</p></div></div>
@@ -120,8 +120,29 @@ export default function TambahTenant() {
             <Input label="Nama institusi" name="tenant-name" required value={form.name} onChange={(event) => setField('name', event.target.value)} placeholder="Contoh: Pesantren Al-Hikmah" />
             <Input label="Alamat portal" name="tenant-slug" required value={form.slug} onChange={(event) => { setIsSlugEdited(true); setField('slug', event.target.value); }} placeholder="pesantren-al-hikmah" />
             <Input label="Email kontak resmi" name="tenant-contact" type="email" required value={form.contact_email} onChange={(event) => setField('contact_email', event.target.value)} placeholder="kontak@pesantren.id" />
-            <div className="space-y-1.5"><label htmlFor="tenant-timezone" className="text-xs font-semibold text-ink-super-admin">Zona waktu</label><Select id="tenant-timezone" value={form.default_timezone} onChange={(event) => setField('default_timezone', event.target.value)} className="w-full rounded-lg border border-border-super-admin bg-surface-super-admin px-3 py-2.5 text-sm text-ink-super-admin"><option value="Asia/Jakarta">Asia/Jakarta (WIB)</option><option value="Asia/Makassar">Asia/Makassar (WITA)</option><option value="Asia/Jayapura">Asia/Jayapura (WIT)</option></Select></div>
-            <div className="space-y-1.5 sm:col-span-2"><label htmlFor="tenant-status" className="text-xs font-semibold text-ink-super-admin">Status awal tenant</label><Select id="tenant-status" value={form.status} onChange={(event) => setField('status', event.target.value)} className="w-full rounded-lg border border-border-super-admin bg-surface-super-admin px-3 py-2.5 text-sm text-ink-super-admin sm:max-w-sm"><option value="BELUM_AKTIF">Belum aktif</option><option value="AKTIF">Aktif</option><option value="TERTANGGUHKAN">Ditangguhkan</option></Select></div>
+            <Select
+              id="tenant-timezone"
+              label="Zona waktu"
+              value={form.default_timezone}
+              onChange={(event) => setField('default_timezone', event.target.value)}
+              className="py-2.5 text-sm"
+            >
+              <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+              <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+              <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+            </Select>
+            <Select
+              id="tenant-status"
+              label="Status awal tenant"
+              value={form.status}
+              onChange={(event) => setField('status', event.target.value)}
+              wrapperClassName="sm:col-span-2"
+              className="py-2.5 text-sm sm:max-w-sm"
+            >
+              <option value="BELUM_AKTIF">Belum aktif</option>
+              <option value="AKTIF">Aktif</option>
+              <option value="TERTANGGUHKAN">Ditangguhkan</option>
+            </Select>
           </div>
         </section>
 
@@ -131,8 +152,8 @@ export default function TambahTenant() {
         </section>
 
         <div className="flex flex-col-reverse gap-3 border-t border-border-super-admin pt-5 sm:flex-row sm:justify-end">
-          <Button variant="secondary" onClick={() => navigate('/super-admin/tenant')} className="min-h-11 px-5">Batal</Button>
-          <Button type="submit" variant="primary" className="min-h-11 px-5"><Save className="h-4 w-4" />Simpan tenant</Button>
+          <Button variant="secondary" size="lg" onClick={() => navigate('/super-admin/tenant')} className="px-5">Batal</Button>
+          <Button type="submit" variant="primary" size="lg" className="px-5"><Save className="h-4 w-4" />Simpan tenant</Button>
         </div>
         <p className="text-[11px] leading-relaxed text-muted-super-admin">Data simulasi disimpan di browser ini. Halaman publik dan portal Admin Institusi memerlukan backend tenant untuk ikut tersambung.</p>
       </form>

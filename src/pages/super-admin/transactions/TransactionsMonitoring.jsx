@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Calendar, Lock } from 'lucide-react';
-import { Badge, Button, PageHeader, SearchInput, Select } from '@/components/ui';
+import { Badge, Button, PageHeader, SearchInput, Select, ToggleGroup } from '@/components/ui';
 import { MetricCard, MonitoringConditionsWidget, PaymentMethodChart, PaymentStatusPieChart, TransactionListDrawer, TransactionTrendChart } from '@/components/super-admin';
 import { initialTransactionsData } from '@/data/transactionsData';
 import { getSuperAdminTenants } from '@/services/superAdminDataService';
@@ -11,6 +11,13 @@ const statusCards = [
   { status: 'PAID', title: 'INVOICE LUNAS', description: 'Status invoice PAID' },
   { status: 'PENDING', title: 'MENUNGGU KONFIRMASI', description: 'Status invoice PENDING' },
   { status: 'UNPAID', title: 'BELUM LUNAS', description: 'Status invoice UNPAID' },
+];
+
+const TIME_RANGES = [
+  { id: '7-hari', label: '7 Hari' },
+  { id: '30-hari', label: '30 Hari' },
+  { id: 'mingguan', label: 'Mingguan' },
+  { id: 'bulanan', label: 'Bulanan' },
 ];
 
 const rangeLabel = { '7-hari': '7 hari', '30-hari': '30 hari', mingguan: 'mingguan', bulanan: 'bulanan' };
@@ -87,24 +94,81 @@ export default function TransactionsMonitoring() {
 
       <section className="space-y-4 rounded-2xl border border-border-super-admin bg-surface-super-admin p-4 shadow-xs" aria-label="Filter invoice dan rentang waktu">
         <div className="flex flex-col items-start justify-between gap-3 border-b border-border-super-admin pb-3 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-2"><Calendar className="h-4 w-4 text-muted-super-admin" /><span className="text-xs font-bold text-muted-super-admin">Rentang tampilan:</span><div className="flex flex-wrap gap-1 rounded-xl border border-border-super-admin bg-surface-super-admin p-1" role="group" aria-label="Rentang grafik">
-            {[['7-hari', '7 Hari'], ['30-hari', '30 Hari'], ['mingguan', 'Mingguan'], ['bulanan', 'Bulanan']].map(([id, label]) => <button key={id} type="button" aria-pressed={timeFilterType === id} onClick={() => setTimeFilterType(id)} className={`min-h-9 rounded-lg px-3 text-xs font-bold transition-colors ${timeFilterType === id ? 'bg-primary-super-admin text-on-emphasis-super-admin' : 'text-muted-super-admin hover:bg-surface-muted-super-admin'}`}>{label}</button>)}
-          </div></div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Calendar className="h-4 w-4 text-muted-super-admin" />
+            <span className="text-xs font-bold text-muted-super-admin">Rentang tampilan:</span>
+            <ToggleGroup
+              label="Rentang grafik"
+              items={TIME_RANGES}
+              value={timeFilterType}
+              onChange={setTimeFilterType}
+              variant="segmented-primary"
+            />
+          </div>
           <span className="text-[11px] text-muted-super-admin">Tren ilustratif · {rangeLabel[timeFilterType]}</span>
         </div>
 
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-12">
-          <div className="sm:col-span-5"><SearchInput label="Cari invoice / nomor transaksi" placeholder="Nomor invoice, referensi, atau tenant" value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} /></div>
-          <div className="space-y-1 sm:col-span-3"><label htmlFor="transaction-tenant" className="flex items-center gap-1 text-xs font-bold text-muted-super-admin"><Building2 className="h-3.5 w-3.5" />Tenant</label><Select id="transaction-tenant" variant="unstyled" value={selectedTenant} onChange={(event) => setSelectedTenant(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="all">Seluruh tenant</option>{tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}</Select></div>
-          <div className="space-y-1 sm:col-span-2"><label htmlFor="transaction-status" className="text-xs font-bold text-muted-super-admin">Status invoice</label><Select id="transaction-status" variant="unstyled" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"><option value="ALL">Semua status</option><option value="PAID">Lunas</option><option value="PENDING">Menunggu</option><option value="UNPAID">Belum lunas</option></Select></div>
-          <div className="flex gap-2 sm:col-span-2"><Button variant="primary" size="md" onClick={handleApplyFilter} className="min-h-10 flex-1">Terapkan</Button><Button variant="secondary" size="md" onClick={handleResetFilter} className="min-h-10 px-3">Reset</Button></div>
+          <div className="sm:col-span-5">
+            <SearchInput
+              label="Cari invoice / nomor transaksi"
+              placeholder="Nomor invoice, referensi, atau tenant"
+              value={searchKeyword}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              labelClassName="font-bold text-muted-super-admin"
+            />
+          </div>
+          <Select
+            id="transaction-tenant"
+            label="Tenant"
+            leftIcon={Building2}
+            variant="unstyled"
+            value={selectedTenant}
+            onChange={(event) => setSelectedTenant(event.target.value)}
+            wrapperClassName="space-y-1 sm:col-span-3"
+            labelClassName="font-bold text-muted-super-admin"
+            className="min-h-10 w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"
+          >
+            <option value="all">Seluruh tenant</option>
+            {tenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.name}</option>)}
+          </Select>
+          <Select
+            id="transaction-status"
+            label="Status invoice"
+            variant="unstyled"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            wrapperClassName="space-y-1 sm:col-span-2"
+            labelClassName="font-bold text-muted-super-admin"
+            className="min-h-10 w-full rounded-xl border border-border-super-admin bg-surface-super-admin px-3.5 py-2 text-xs font-semibold text-ink-super-admin"
+          >
+            <option value="ALL">Semua status</option>
+            <option value="PAID">Lunas</option>
+            <option value="PENDING">Menunggu</option>
+            <option value="UNPAID">Belum lunas</option>
+          </Select>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button variant="primary" size="md" onClick={handleApplyFilter} className="flex-1">Terapkan</Button>
+            <Button variant="secondary" size="md" onClick={handleResetFilter} className="px-3">Reset</Button>
+          </div>
         </div>
         <p className="text-[11px] text-muted-super-admin" aria-live="polite">{filteredTransactions.length} invoice ditampilkan · {appliedTenant === 'all' ? 'seluruh tenant' : tenantForFilter?.name || 'tenant'}</p>
       </section>
 
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7"><TransactionTrendChart data={activeTrendData} timeRangeLabel={rangeLabel[timeFilterType]} /></div>
-        <div className="lg:col-span-5"><MonitoringConditionsWidget onPendingClick={() => applyStatusFilter('PENDING')} onIntegrationClick={goToIntegrationSettings} /></div>
+        <div className="lg:col-span-7">
+          <TransactionTrendChart
+            data={activeTrendData}
+            timeRangeLabel={rangeLabel[timeFilterType]}
+          />
+        </div>
+
+        <div className="lg:col-span-5">
+          <MonitoringConditionsWidget
+            onPendingClick={() => applyStatusFilter('PENDING')}
+            onIntegrationClick={goToIntegrationSettings}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
@@ -113,8 +177,13 @@ export default function TransactionsMonitoring() {
       </div>
 
       <div className="flex flex-col items-center justify-between gap-4 border-t border-border-super-admin pt-4 sm:flex-row">
-        <Button variant="primary" size="md" onClick={() => setIsDrawerOpen(true)} className="min-h-11 w-full px-5 sm:w-auto">Buka daftar transaksi</Button>
-        <Button variant="secondary" size="md" onClick={goToIntegrationSettings} className="min-h-11 w-full px-5 sm:w-auto">Kelola integrasi</Button>
+        <Button variant="primary" size="lg" onClick={() => setIsDrawerOpen(true)} className="w-full px-5 sm:w-auto">
+          Buka daftar transaksi
+        </Button>
+
+        <Button variant="secondary" size="lg" onClick={goToIntegrationSettings} className="w-full px-5 sm:w-auto">
+          Kelola integrasi
+        </Button>
       </div>
 
       <div className="flex flex-col items-start justify-between gap-2 border-t border-border-super-admin pt-4 text-[10px] text-muted-super-admin sm:flex-row"><span>SPMB · data demonstrasi lokal</span><span>Pantauan baca-saja; perubahan status transaksi tidak tersedia.</span></div>

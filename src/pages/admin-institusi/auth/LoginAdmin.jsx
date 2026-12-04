@@ -84,18 +84,30 @@ export default function LoginAdmin() {
             type="email"
             autoComplete="username"
             required
+            size="lg"
             value={formData.email}
             onChange={(event) => {
               setFormData((current) => ({ ...current, email: event.target.value }));
               setAlertState({ type: 'error', message: '' });
             }}
             placeholder="panitia@pesantren.sch.id"
-            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-admin-institusi focus:ring-2 focus:ring-primary-admin-institusi/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
+            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 focus:border-primary-admin-institusi focus:ring-2 focus:ring-primary-admin-institusi/15 focus-visible:outline-primary-admin-institusi"
           />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="admin-password" className="text-sm font-semibold text-ink-super-admin">Kata sandi</label>
+          <PasswordInput
+            id="admin-password"
+            label="Kata sandi"
+            showLabel
+            autoComplete="current-password"
+            required
+            value={formData.password}
+            onChange={(event) => {
+              setFormData((current) => ({ ...current, password: event.target.value }));
+              setAlertState({ type: 'error', message: '' });
+            }}
+            focusRingClass="focus:border-primary-admin-institusi focus:ring-primary-admin-institusi/15 focus-visible:outline-primary-admin-institusi"
+            className="min-h-12 py-3"
+            labelAction={(
               <button
                 type="button"
                 onClick={() => {
@@ -107,25 +119,14 @@ export default function LoginAdmin() {
               >
                 Lupa sandi?
               </button>
-            </div>
-            <PasswordInput
-              id="admin-password"
-              autoComplete="current-password"
-              required
-              value={formData.password}
-              onChange={(event) => {
-                setFormData((current) => ({ ...current, password: event.target.value }));
-                setAlertState({ type: 'error', message: '' });
-              }}
-              focusRingClass="focus:border-primary-admin-institusi focus:ring-primary-admin-institusi/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
-            />
-          </div>
+            )}
+          />
 
           <Button
             type="submit"
             size="lg"
             isLoading={isLoading}
-            className="mt-1 min-h-12 w-full rounded-xl bg-primary-admin-institusi py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
+            className="mt-1 min-h-12 w-full rounded-xl bg-primary-admin-institusi py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-primary-admin-institusi"
           >
             <span>Masuk ke back office</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -139,28 +140,30 @@ export default function LoginAdmin() {
             type="email"
             autoComplete="email"
             required
+            size="lg"
             value={resetEmail}
             onChange={(event) => setResetEmail(event.target.value)}
             placeholder="panitia@pesantren.sch.id"
-            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 text-sm focus:border-primary-admin-institusi focus:ring-2 focus:ring-primary-admin-institusi/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
+            className="min-h-12 rounded-xl border-[#818D9A] bg-surface-muted-super-admin px-4 py-3 focus:border-primary-admin-institusi focus:ring-2 focus:ring-primary-admin-institusi/15 focus-visible:outline-primary-admin-institusi"
           />
 
           <Button
             type="submit"
             size="lg"
-            className="min-h-12 w-full rounded-xl bg-primary-admin-institusi py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
+            className="min-h-12 w-full rounded-xl bg-primary-admin-institusi py-3 text-on-emphasis-super-admin hover:bg-primary-hover-super-admin focus-visible:outline-primary-admin-institusi"
           >
             Kirim instruksi pemulihan
           </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="lg"
             onClick={returnToLogin}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-muted-super-admin hover:bg-surface-muted-super-admin hover:text-ink-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-admin-institusi"
+            className="w-full hover:bg-surface-muted-super-admin hover:text-ink-super-admin"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Kembali ke form masuk
-          </button>
+          </Button>
         </form>
       )}
     </AuthSplitLayout>

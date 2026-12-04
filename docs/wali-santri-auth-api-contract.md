@@ -1,6 +1,6 @@
 # Kontrak API login Wali Santri
 
-Frontend mengirim kredensial wali ke endpoint berikut:
+Kontrak integrasi untuk nanti: endpoint berikut menerima kredensial wali. Frontend saat ini belum mengirim kredensial ke backend.
 
 ```http
 POST /api/auth/wali-santri/login
@@ -39,4 +39,4 @@ Respons sukses harus mengembalikan token sesi dan identitas dengan role tepat `w
 
 Frontend juga menerima properti `account` sebagai pengganti `user`, dan `accessToken` sebagai pengganti `token`. Respons non-2xx dapat menyertakan pesan yang aman ditampilkan pada form melalui properti `message`.
 
-Atur `VITE_API_BASE_URL` pada environment frontend ke alamat backend. Tanpa base URL tersebut, halaman login tetap dapat dibuka tetapi tidak membuat sesi lokal atau menerima login contoh.
+Kontrak ini hanya menjadi referensi integrasi untuk nanti. Saat ini login wali santri berjalan dalam mode simulasi lokal dan tidak mengirim kredensial ke backend.

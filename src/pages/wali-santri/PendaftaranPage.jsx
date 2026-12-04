@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardList, FileText, GraduationCap, Save, Send, UserRound, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Alert, Badge, Button, Checkbox, DetailGrid, Input, PageHeader, Select, Stepper, Textarea } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { usePublishedLandingPage } from '@/hooks/usePublishedLandingPage';
 import { SANTRI_PORTAL, APPLICATION_DOCUMENTS } from '@/data/santriPortalData';
-import PortalField from '@/components/santri/PortalField';
 import PortalFileUpload from '@/components/santri/PortalFileUpload';
-import PortalPageHeading from '@/components/santri/PortalPageHeading';
 import { getGuardianId, savePortalChild, savePortalDraft, submitPortalApplication } from '@/services/santriPortalService';
 import { loadAdmissionWorkspace } from '@/services/admissionWorkspaceService';
 import { getLandingPageTenantId } from '@/utils/landingPageStorage';
@@ -83,40 +82,7 @@ function FormSection({ title, description, children }) {
   );
 }
 
-function StepProgress({ currentStep }) {
-  return (
-    <ol aria-label="Tahap formulir pendaftaran" className="grid grid-cols-3 gap-2">
-      {STEPS.map(({ label, mobileLabel, icon: Icon }, index) => {
-        const stepNumber = index + 1;
-        const isCurrent = currentStep === index;
-        const isComplete = currentStep > index;
-
-        return (
-          <li key={label} aria-current={isCurrent ? 'step' : undefined} className="min-w-0">
-            <div className={`flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-2 sm:px-3 ${isCurrent ? 'border-info-border bg-info-surface text-info-foreground' : isComplete ? 'border-success-border bg-success-surface text-success-foreground' : 'border-border-super-admin bg-surface-muted-super-admin text-muted-super-admin'}`}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white">
-                {isComplete ? <Check className="h-4 w-4" aria-hidden="true" /> : <Icon className="h-4 w-4" aria-hidden="true" />}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[9px] font-semibold uppercase tracking-wide sm:text-[10px]">Tahap {stepNumber}</span>
-                <span className="block truncate text-[10px] font-bold sm:hidden">{mobileLabel}</span>
-                <span className="hidden truncate text-xs font-bold sm:block">{label}</span>
-              </span>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 function ApplicationStatus({ application, onContinue }) {
-  const statusTone = application.status === 'Terverifikasi'
-    ? 'border-success-border bg-success-surface text-success-foreground'
-    : application.status === 'Perlu Koreksi'
-      ? 'border-warning-border bg-warning-surface text-warning-foreground'
-      : 'border-info-border bg-info-surface text-info-foreground';
-
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-border-super-admin bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -125,8 +91,12 @@ function ApplicationStatus({ application, onContinue }) {
         {application.submittedAt && <p className="mt-1 text-[11px] text-muted-super-admin">Dikirim {formatPortalDateTime(application.submittedAt)}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`inline-flex min-h-8 w-fit items-center rounded-full border px-3 text-xs font-semibold ${statusTone}`}>{application.status}</span>
-        {onContinue && <button type="button" onClick={onContinue} className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-primary-portal-santri hover:bg-surface-accent-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Lanjutkan</button>}
+        <Badge variant={application.status} size="md">{application.status}</Badge>
+        {onContinue && (
+          <Button variant="ghost" size="lg" onClick={onContinue} className="px-2 text-xs text-primary-portal-santri">
+            Lanjutkan
+          </Button>
+        )}
       </div>
     </article>
   );
@@ -198,6 +168,7 @@ export default function PendaftaranPage() {
   const requiredDocuments = configuredDocuments.filter((document) => document.required);
   const uploadedRequiredCount = requiredDocuments.filter((document) => documents.some((item) => item.name === document.name && item.fileKey)).length;
   const activeDraft = applications.find((application) => application.id === applicationId && ['Draft', 'Perlu Koreksi'].includes(application.status));
+
   const updateField = (name, value) => {
     setFormData((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => ({ ...current, [name]: '' }));
@@ -421,23 +392,37 @@ export default function PendaftaranPage() {
       <div className="mx-auto max-w-3xl rounded-2xl border border-warning-border bg-warning-surface p-5 sm:p-7" role="alert">
         <h1 className="text-lg font-bold text-ink-super-admin">Formulir belum dapat dimuat</h1>
         <p className="mt-2 text-sm leading-6 text-muted-super-admin">Informasi program dan persyaratan dari instansi belum berhasil dimuat. Coba muat ulang halaman sebelum mengirim pendaftaran.</p>
-        <button type="button" onClick={() => window.location.reload()} className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary-portal-santri px-4 text-sm font-semibold text-white hover:bg-landing-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Muat ulang</button>
+        <Button variant="primary" size="lg" onClick={() => window.location.reload()} className="mt-4">
+          Muat ulang
+        </Button>
       </div>
     );
   }
 
+  const stepperItems = STEPS.map((step, index) => ({
+    ...step,
+    status: currentStep === index ? 'active' : currentStep > index ? 'complete' : 'pending',
+  }));
+
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      <PortalPageHeading
+      <PageHeader
+        variant="portal"
         eyebrow={`PENDAFTARAN · ${institution.period || SANTRI_PORTAL.period}`}
         title="Pendaftaran santri"
         description={`Isi data calon santri, pilih program yang tersedia di ${institution.name}, lalu unggah persyaratan yang diminta.`}
-        action={<Link to="/wali-santri/beranda" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-super-admin bg-white px-3 text-sm font-semibold text-ink-super-admin hover:bg-surface-muted-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Beranda</Link>}
+        action={(
+          <Button as={Link} to="/wali-santri/beranda" variant="secondary" size="lg" className="px-3">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Beranda
+          </Button>
+        )}
       />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-5">
-          <p role="note" className="rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs leading-5 text-warning-foreground">Mode lokal: data pengajuan dan berkas disimpan di browser ini. Data belum terkirim atau tersimpan di database instansi.</p>
+          <Alert variant="warning" role="note" className="text-xs leading-5">
+            Mode lokal: data pengajuan dan berkas disimpan di browser ini. Data belum terkirim atau tersimpan di database instansi.
+          </Alert>
 
           {applications.length > 0 && (
             <section aria-labelledby="application-history-title" className="space-y-3 rounded-2xl border border-border-super-admin bg-surface-super-admin p-4 sm:p-5">
@@ -446,7 +431,11 @@ export default function PendaftaranPage() {
                   <p className="text-xs font-semibold text-landing-brand">AKUN WALI</p>
                   <h2 id="application-history-title" className="mt-1 text-base font-bold text-ink-super-admin">Pengajuan saya</h2>
                 </div>
-                {!successApplication && <button type="button" onClick={startNewApplication} className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-bold text-primary-portal-santri hover:bg-surface-accent-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Pendaftaran baru</button>}
+                {!successApplication && (
+                  <Button variant="ghost" size="lg" onClick={startNewApplication} className="px-3 text-xs font-bold text-primary-portal-santri">
+                    Pendaftaran baru
+                  </Button>
+                )}
               </div>
               <div className="space-y-2">
                 {applications.slice(0, 3).map((application) => (
@@ -465,24 +454,32 @@ export default function PendaftaranPage() {
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-success-foreground" aria-hidden="true" />
                 <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-success-foreground">Pengajuan tersimpan</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-success-foreground">Pengajuan tersimpan</p>
                   <h2 className="mt-1 text-lg font-bold text-ink-super-admin">{successApplication.childName}</h2>
                   <p className="mt-2 text-sm leading-6 text-muted-super-admin">Nomor pengajuan <span className="font-bold text-ink-super-admin">{successApplication.id}</span>. Data ini masih tersimpan di browser dan belum terlihat oleh pihak pesantren.</p>
                   <p className="mt-3 text-sm font-semibold text-ink-super-admin">Biaya pendaftaran simulasi: {formatPortalCurrency(registrationFee?.amount ?? 0)}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button type="button" onClick={startNewApplication} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary-portal-santri px-4 text-sm font-semibold text-white hover:bg-landing-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Daftarkan anak lain <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
-                    <Link to="/wali-santri/beranda" className="inline-flex min-h-11 items-center rounded-lg border border-success-border bg-white px-4 text-sm font-semibold text-ink-super-admin hover:bg-success-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Kembali ke beranda</Link>
+                    <Button variant="primary" size="lg" onClick={startNewApplication}>
+                      Daftarkan anak lain <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button as={Link} to="/wali-santri/beranda" variant="secondary" size="lg" className="border-success-border hover:bg-success-surface">
+                      Kembali ke beranda
+                    </Button>
                   </div>
                 </div>
               </div>
             </section>
           ) : (
             <section className="space-y-5 rounded-2xl border border-border-super-admin bg-surface-super-admin p-4 shadow-sm sm:p-6 lg:p-7">
-              <StepProgress currentStep={currentStep} />
+              <Stepper steps={stepperItems} ariaLabel="Tahap formulir pendaftaran" variant="cards" />
 
-              {pageError && <p role="alert" className="flex items-start gap-2 rounded-xl border border-error-border bg-error-surface px-4 py-3 text-sm leading-5 text-error-foreground"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{pageError}</p>}
-              {notice && <p role="status" aria-live="polite" className="flex items-start gap-2 rounded-xl border border-info-border bg-info-surface px-4 py-3 text-sm leading-5 text-info-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{notice}</p>}
-              {activeDraft && !successApplication && <p role="note" className="rounded-xl border border-warning-border bg-warning-surface px-4 py-3 text-xs leading-5 text-warning-foreground">Draft dari pengajuan {activeDraft.id} dibuka kembali. Lengkapi berkas atau perbarui data sebelum mengirim.</p>}
+              {pageError && <Alert variant="error" icon={AlertCircle} message={pageError} />}
+              {notice && <Alert variant="info" icon={CheckCircle2} role="status" message={notice} />}
+              {activeDraft && !successApplication && (
+                <Alert variant="warning" role="note" className="text-xs leading-5">
+                  Draft dari pengajuan {activeDraft.id} dibuka kembali. Lengkapi berkas atau perbarui data sebelum mengirim.
+                </Alert>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                 {currentStep === 0 && (
@@ -500,14 +497,14 @@ export default function PendaftaranPage() {
                     </fieldset>
 
                     <div className="grid gap-4 md:grid-cols-2">
-                      <PortalField id="child-name" name="childName" label="Nama lengkap calon santri" autoComplete="name" value={formData.childName} onChange={(event) => updateField('childName', event.target.value)} error={fieldErrors.childName} required />
-                      <PortalField as="select" id="child-gender" name="gender" label="Jenis kelamin" value={formData.gender} onChange={(event) => updateField('gender', event.target.value)} error={fieldErrors.gender} required>
+                      <Input id="child-name" name="childName" label="Nama lengkap calon santri" autoComplete="name" variant="portal" size="lg" value={formData.childName} onChange={(event) => updateField('childName', event.target.value)} error={fieldErrors.childName} required />
+                      <Select id="child-gender" name="gender" label="Jenis kelamin" variant="portal" value={formData.gender} onChange={(event) => updateField('gender', event.target.value)} error={fieldErrors.gender} required>
                         <option value="">Pilih jenis kelamin</option>
                         <option value="Laki-laki">Laki-laki</option>
                         <option value="Perempuan">Perempuan</option>
-                      </PortalField>
-                      <PortalField id="child-birth-date" name="birthDate" type="date" label="Tanggal lahir" value={formData.birthDate} onChange={(event) => updateField('birthDate', event.target.value)} error={fieldErrors.birthDate} required />
-                      <PortalField id="child-school" name="school" label="Sekolah asal" value={formData.school} onChange={(event) => updateField('school', event.target.value)} error={fieldErrors.school} required />
+                      </Select>
+                      <Input id="child-birth-date" name="birthDate" type="date" label="Tanggal lahir" variant="portal" size="lg" value={formData.birthDate} onChange={(event) => updateField('birthDate', event.target.value)} error={fieldErrors.birthDate} required />
+                      <Input id="child-school" name="school" label="Sekolah asal" variant="portal" size="lg" value={formData.school} onChange={(event) => updateField('school', event.target.value)} error={fieldErrors.school} required />
                     </div>
                   </FormSection>
                 )}
@@ -516,42 +513,48 @@ export default function PendaftaranPage() {
                   <div className="space-y-6">
                     <FormSection title="Program dan jalur penerimaan" description="Pilihan mengikuti program serta jalur yang dibuka oleh instansi saat ini.">
                       <div className="grid gap-4 md:grid-cols-2">
-                        <PortalField as="select" id="education-program" name="programId" label="Program pendidikan" value={programId} onChange={(event) => updateField('programId', event.target.value)} error={fieldErrors.programId} required>
+                        <Select id="education-program" name="programId" label="Program pendidikan" variant="portal" value={programId} onChange={(event) => updateField('programId', event.target.value)} error={fieldErrors.programId} required>
                           <option value="">Pilih program pendidikan</option>
                           {programs.map((program) => <option key={program.id} value={program.id}>{program.name}</option>)}
-                        </PortalField>
-                        <PortalField as="select" id="admission-offering" name="offeringId" label="Jalur penerimaan" value={offeringId} onChange={(event) => updateField('offeringId', event.target.value)} error={fieldErrors.offeringId} required>
+                        </Select>
+                        <Select id="admission-offering" name="offeringId" label="Jalur penerimaan" variant="portal" value={offeringId} onChange={(event) => updateField('offeringId', event.target.value)} error={fieldErrors.offeringId} required>
                           <option value="">Pilih jalur penerimaan</option>
                           {offerings.map((offering) => <option key={offering.id} value={offering.id}>{offering.title}</option>)}
-                        </PortalField>
-                        <PortalField id="target-grade" name="grade" label="Kelas tujuan" placeholder="Contoh: VII atau X" value={formData.grade} onChange={(event) => updateField('grade', event.target.value)} error={fieldErrors.grade} required />
+                        </Select>
+                        <Input id="target-grade" name="grade" label="Kelas tujuan" placeholder="Contoh: VII atau X" variant="portal" size="lg" value={formData.grade} onChange={(event) => updateField('grade', event.target.value)} error={fieldErrors.grade} required />
                       </div>
-                      {selectedOffering && <div className="rounded-xl border border-info-border bg-info-surface p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-info-foreground">Informasi jalur terpilih</p>
-                        <h3 className="mt-1 text-sm font-bold text-ink-super-admin">{selectedOffering.title}</h3>
-                        {selectedOffering.description && <p className="mt-1 text-xs leading-5 text-muted-super-admin">{selectedOffering.description}</p>}
-                        <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
-                          <div><dt className="text-muted-super-admin">Pendaftaran</dt><dd className="mt-0.5 font-semibold text-ink-super-admin">{selectedOffering.openDate || 'Jadwal mengikuti pengumuman instansi'}{selectedOffering.closeDate ? ` – ${selectedOffering.closeDate}` : ''}</dd></div>
-                          {selectedOffering.quota !== undefined && <div><dt className="text-muted-super-admin">Kuota tersedia</dt><dd className="mt-0.5 font-semibold text-ink-super-admin">{selectedOffering.quota}</dd></div>}
-                        </dl>
-                      </div>}
-                      {!offerings.length && <p role="status" className="rounded-lg border border-warning-border bg-warning-surface p-3 text-sm leading-5 text-warning-foreground">Belum ada jalur penerimaan yang dibuka oleh instansi.</p>}
+                      {selectedOffering && (
+                        <div className="rounded-xl border border-info-border bg-info-surface p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-info-foreground">Informasi jalur terpilih</p>
+                          <h3 className="mt-1 text-sm font-bold text-ink-super-admin">{selectedOffering.title}</h3>
+                          {selectedOffering.description && <p className="mt-1 text-xs leading-5 text-muted-super-admin">{selectedOffering.description}</p>}
+                          <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+                            <div><dt className="text-muted-super-admin">Pendaftaran</dt><dd className="mt-0.5 font-semibold text-ink-super-admin">{selectedOffering.openDate || 'Jadwal mengikuti pengumuman instansi'}{selectedOffering.closeDate ? ` – ${selectedOffering.closeDate}` : ''}</dd></div>
+                            {selectedOffering.quota !== undefined && <div><dt className="text-muted-super-admin">Kuota tersedia</dt><dd className="mt-0.5 font-semibold text-ink-super-admin">{selectedOffering.quota}</dd></div>}
+                          </dl>
+                        </div>
+                      )}
+                      {!offerings.length && (
+                        <Alert variant="warning" role="status" message="Belum ada jalur penerimaan yang dibuka oleh instansi." />
+                      )}
                     </FormSection>
 
                     <FormSection title="Data orang tua atau wali" description="Kontak ini digunakan panitia untuk konfirmasi pendaftaran.">
                       <div className="grid gap-4 md:grid-cols-2">
-                        <PortalField id="father-name" name="fatherName" label="Nama orang tua atau wali" value={formData.fatherName} onChange={(event) => updateField('fatherName', event.target.value)} error={fieldErrors.fatherName} required />
-                        <PortalField id="mother-name" name="motherName" label="Nama ibu" value={formData.motherName} onChange={(event) => updateField('motherName', event.target.value)} />
-                        <PortalField id="guardian-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" label="Nomor WhatsApp aktif" placeholder="08xxxxxxxxxx" value={formData.phone} onChange={(event) => updateField('phone', event.target.value)} error={fieldErrors.phone} required />
-                        <PortalField id="guardian-email" name="email" type="email" autoComplete="email" label="Email wali" value={formData.email} onChange={(event) => updateField('email', event.target.value)} error={fieldErrors.email} required />
-                        <PortalField as="textarea" id="guardian-address" name="address" label="Alamat domisili" rows={3} className="md:col-span-2" value={formData.address} onChange={(event) => updateField('address', event.target.value)} error={fieldErrors.address} required />
+                        <Input id="father-name" name="fatherName" label="Nama orang tua atau wali" variant="portal" size="lg" value={formData.fatherName} onChange={(event) => updateField('fatherName', event.target.value)} error={fieldErrors.fatherName} required />
+                        <Input id="mother-name" name="motherName" label="Nama ibu" variant="portal" size="lg" value={formData.motherName} onChange={(event) => updateField('motherName', event.target.value)} />
+                        <Input id="guardian-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" label="Nomor WhatsApp aktif" placeholder="08xxxxxxxxxx" variant="portal" size="lg" value={formData.phone} onChange={(event) => updateField('phone', event.target.value)} error={fieldErrors.phone} required />
+                        <Input id="guardian-email" name="email" type="email" autoComplete="email" label="Email wali" variant="portal" size="lg" value={formData.email} onChange={(event) => updateField('email', event.target.value)} error={fieldErrors.email} required />
+                        <Textarea id="guardian-address" name="address" label="Alamat domisili" rows={3} variant="portal" wrapperClassName="md:col-span-2" value={formData.address} onChange={(event) => updateField('address', event.target.value)} error={fieldErrors.address} required />
                       </div>
                     </FormSection>
 
-                    <label className="flex min-h-11 items-start gap-3 rounded-xl border border-border-super-admin p-3 text-sm leading-5 text-muted-super-admin focus-within:ring-2 focus-within:ring-primary-portal-santri">
-                      <input type="checkbox" checked={formData.acceptedTerms || false} onChange={(event) => updateField('acceptedTerms', event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary-portal-santri" />
-                      <span>Saya menyatakan data yang diisi benar dan bersedia dihubungi panitia terkait proses pendaftaran.</span>
-                    </label>
+                    <Checkbox
+                      checked={formData.acceptedTerms || false}
+                      onChange={(checked) => updateField('acceptedTerms', checked)}
+                      label="Saya menyatakan data yang diisi benar dan bersedia dihubungi panitia terkait proses pendaftaran."
+                      className="rounded-xl border border-border-super-admin p-3 text-muted-super-admin"
+                    />
                   </div>
                 )}
 
@@ -578,30 +581,48 @@ export default function PendaftaranPage() {
                     </FormSection>
 
                     <FormSection title="Tinjau data pendaftaran" description="Pastikan nama, program, dan jalur pendaftaran sudah sesuai sebelum dikirim.">
-                      <dl className="grid gap-3 rounded-xl bg-surface-muted-super-admin p-4 text-sm sm:grid-cols-2">
-                        <div><dt className="text-xs text-muted-super-admin">Calon santri</dt><dd className="mt-1 break-words font-semibold text-ink-super-admin">{formData.childName || 'Belum diisi'}</dd></div>
-                        <div><dt className="text-xs text-muted-super-admin">Program</dt><dd className="mt-1 break-words font-semibold text-ink-super-admin">{selectedProgram?.name || 'Belum dipilih'}</dd></div>
-                        <div><dt className="text-xs text-muted-super-admin">Jalur</dt><dd className="mt-1 break-words font-semibold text-ink-super-admin">{selectedOffering?.title || 'Belum dipilih'}</dd></div>
-                        <div><dt className="text-xs text-muted-super-admin">Jenis</dt><dd className="mt-1 font-semibold text-ink-super-admin">{formData.type === 'TRANSFER' ? 'Pindahan' : 'Santri baru'}</dd></div>
-                      </dl>
-                      <label className="flex min-h-11 items-start gap-3 rounded-xl border border-border-super-admin p-3 text-sm leading-5 text-muted-super-admin focus-within:ring-2 focus-within:ring-primary-portal-santri">
-                        <input type="checkbox" checked={formData.acceptedTerms || false} onChange={(event) => updateField('acceptedTerms', event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary-portal-santri" />
-                        <span>Saya menyatakan data yang diisi benar dan bersedia dihubungi panitia terkait proses pendaftaran.</span>
-                      </label>
+                      <DetailGrid
+                        variant="muted"
+                        columns={2}
+                        items={[
+                          { label: 'Calon santri', value: formData.childName || 'Belum diisi' },
+                          { label: 'Program', value: selectedProgram?.name || 'Belum dipilih' },
+                          { label: 'Jalur', value: selectedOffering?.title || 'Belum dipilih' },
+                          { label: 'Jenis', value: formData.type === 'TRANSFER' ? 'Pindahan' : 'Santri baru' },
+                        ]}
+                      />
+                      <Checkbox
+                        checked={formData.acceptedTerms || false}
+                        onChange={(checked) => updateField('acceptedTerms', checked)}
+                        label="Saya menyatakan data yang diisi benar dan bersedia dihubungi panitia terkait proses pendaftaran."
+                        className="rounded-xl border border-border-super-admin p-3 text-muted-super-admin"
+                      />
                     </FormSection>
                   </div>
                 )}
 
                 <div className="flex flex-col-reverse gap-2 border-t border-border-super-admin pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  {currentStep === 0 ? <span /> : <button type="button" onClick={() => setCurrentStep((step) => Math.max(step - 1, 0))} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-super-admin px-4 text-sm font-semibold text-ink-super-admin hover:bg-surface-muted-super-admin focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Kembali</button>}
+                  {currentStep === 0 ? <span /> : (
+                    <Button variant="secondary" size="lg" onClick={() => setCurrentStep((step) => Math.max(step - 1, 0))}>
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Kembali
+                    </Button>
+                  )}
 
                   {currentStep < 2 ? (
                     <div className="flex flex-col gap-2 sm:flex-row">
-                      {currentStep === 1 && <button type="button" onClick={handleSaveDraft} disabled={isSaving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border-super-admin px-4 text-sm font-semibold text-ink-super-admin hover:bg-surface-muted-super-admin disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"><Save className="h-4 w-4" aria-hidden="true" />{isSaving ? 'Menyimpan...' : 'Simpan draft'}</button>}
-                      <button type="button" onClick={handleContinue} disabled={isSaving || (currentStep === 1 && !registrationFee)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-portal-santri px-4 text-sm font-semibold text-white hover:bg-landing-brand-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri">Lanjutkan <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
+                      {currentStep === 1 && (
+                        <Button variant="secondary" size="lg" onClick={handleSaveDraft} disabled={isSaving}>
+                          <Save className="h-4 w-4" aria-hidden="true" />{isSaving ? 'Menyimpan...' : 'Simpan draft'}
+                        </Button>
+                      )}
+                      <Button variant="primary" size="lg" onClick={handleContinue} disabled={isSaving || (currentStep === 1 && !registrationFee)}>
+                        Lanjutkan <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
                     </div>
                   ) : (
-                    <button type="submit" disabled={isSaving || !registrationFee || uploadedRequiredCount < requiredDocuments.length} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary-portal-santri px-4 text-sm font-semibold text-white hover:bg-landing-brand-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-portal-santri"><Send className="h-4 w-4" aria-hidden="true" />{isSaving ? 'Mengirim...' : 'Kirim pendaftaran'}</button>
+                    <Button type="submit" variant="primary" size="lg" disabled={isSaving || !registrationFee || uploadedRequiredCount < requiredDocuments.length}>
+                      <Send className="h-4 w-4" aria-hidden="true" />{isSaving ? 'Mengirim...' : 'Kirim pendaftaran'}
+                    </Button>
                   )}
                 </div>
               </form>

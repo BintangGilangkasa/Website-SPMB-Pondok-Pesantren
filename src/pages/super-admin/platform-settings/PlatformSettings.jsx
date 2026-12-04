@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, ModalConfirm, PageHeader } from '@/components/ui';
+import { Alert, Badge, Button, ModalConfirm, PageHeader, Tabs } from '@/components/ui';
 import { TabAuditLogPolicy, TabGeneralSettings, TabIntegrationSettings, TabSecuritySettings } from '@/components/super-admin';
 import { initialPlatformSettings } from '@/data/platformSettingsData';
 import { getSuperAdminSettings, saveSuperAdminSettings } from '@/services/superAdminDataService';
 import { Database, Lock, RotateCcw, Save, Server, Settings, Shield } from 'lucide-react';
 
-const validTabs = ['general', 'security', 'integrations', 'audit'];
+const SETTINGS_TABS = [
+  { id: 'general', label: 'Umum & Identitas', icon: Settings },
+  { id: 'security', label: 'Keamanan & Akses', icon: Shield },
+  { id: 'integrations', label: 'Integrasi & Gateway', icon: Server },
+  { id: 'audit', label: 'Kebijakan Audit Log', icon: Database },
+];
+const validTabs = SETTINGS_TABS.map((tab) => tab.id);
 
 function getJakartaTimestamp() {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
@@ -65,16 +71,23 @@ export default function PlatformSettings() {
         <Badge variant="TERTANGGUHKAN" className="flex shrink-0 items-center gap-1.5 self-start border-border-super-admin bg-surface-super-admin px-3 py-1 text-xs text-muted-super-admin sm:self-auto"><Lock className="h-3.5 w-3.5" /><span>OTORITAS TINGGI</span></Badge>
       </PageHeader>
 
-      {feedback.message && <p role={feedback.type === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-3 text-sm ${feedback.type === 'error' ? 'border-error-border bg-error-surface text-error-foreground' : 'border-border-super-admin bg-surface-super-admin text-ink-super-admin'}`}>{feedback.message}</p>}
+      {feedback.message && (
+        <Alert
+          variant={feedback.type === 'error' ? 'error' : feedback.type === 'success' ? 'success' : 'neutral'}
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          message={feedback.message}
+        />
+      )}
 
-      <nav className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border-super-admin bg-surface-super-admin p-2" aria-label="Pengaturan platform">
-        {[
-          ['general', 'Umum & Identitas', Settings],
-          ['security', 'Keamanan & Akses', Shield],
-          ['integrations', 'Integrasi & Gateway', Server],
-          ['audit', 'Kebijakan Audit Log', Database],
-        ].map(([id, label, Icon]) => <button key={id} type="button" aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)} className={`flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${activeTab === id ? 'bg-primary-super-admin text-on-emphasis-super-admin' : 'text-muted-super-admin hover:bg-surface-muted-super-admin'}`}><Icon className="h-4 w-4" /><span>{label}</span></button>)}
-      </nav>
+      <Tabs
+        items={SETTINGS_TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Pengaturan platform"
+        variant="pills"
+        idPrefix="settings-tab"
+        panelIdPrefix="settings-panel"
+      />
 
       {activeTab === 'general' && <TabGeneralSettings settings={settings.general} onChange={handleSettingChange} />}
       {activeTab === 'security' && <TabSecuritySettings settings={settings.security} onChange={handleSettingChange} />}
@@ -82,14 +95,32 @@ export default function PlatformSettings() {
       {activeTab === 'audit' && <TabAuditLogPolicy policies={settings.auditPolicies} onChange={handleSettingChange} />}
 
       <div className="flex flex-col items-center justify-between gap-4 border-t border-border-super-admin pt-4 sm:flex-row">
-        <Button variant="ghost" size="md" onClick={() => setShowResetModal(true)} className="min-h-11 text-muted-super-admin hover:text-error-foreground"><RotateCcw className="h-4 w-4" />Kembalikan ke default</Button>
-        <Button variant="primary" size="md" onClick={() => setShowSaveModal(true)} className="min-h-11 w-full px-6 sm:w-auto"><Save className="h-4 w-4" />Simpan perubahan</Button>
+        <Button variant="ghost" size="lg" onClick={() => setShowResetModal(true)} className="text-muted-super-admin hover:text-error-foreground"><RotateCcw className="h-4 w-4" />Kembalikan ke default</Button>
+        <Button variant="primary" size="lg" onClick={() => setShowSaveModal(true)} className="w-full px-6 sm:w-auto"><Save className="h-4 w-4" />Simpan perubahan</Button>
       </div>
 
       <p className="border-t border-border-super-admin pt-3 text-[11px] leading-relaxed text-muted-super-admin">Konfigurasi halaman ini tersimpan di localStorage browser. Kebijakan keamanan dan status gateway belum diterapkan ke server atau layanan eksternal.</p>
 
-      <ModalConfirm isOpen={showSaveModal} onClose={() => setShowSaveModal(false)} onConfirm={handleConfirmSave} title="Simpan pengaturan lokal?" message="Pengaturan akan tersimpan di browser ini dan dapat dibaca halaman dashboard. Perubahan belum diterapkan pada server platform." confirmText="Simpan" cancelText="Batal" variant="primary" />
-      <ModalConfirm isOpen={showResetModal} onClose={() => setShowResetModal(false)} onConfirm={handleConfirmReset} title="Kembalikan pengaturan ke default?" message="Perubahan pengaturan lokal akan dikembalikan ke nilai awal prototipe." confirmText="Reset pengaturan" cancelText="Batal" variant="danger" />
+      <ModalConfirm
+        isOpen={showSaveModal}
+        onClose={() => setShowSaveModal(false)}
+        onConfirm={handleConfirmSave}
+        title="Simpan pengaturan lokal?"
+        description="Pengaturan akan tersimpan di browser ini dan dapat dibaca halaman dashboard. Perubahan belum diterapkan pada server platform."
+        confirmText="Simpan"
+        cancelText="Batal"
+        variant="primary"
+      />
+      <ModalConfirm
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleConfirmReset}
+        title="Kembalikan pengaturan ke default?"
+        description="Perubahan pengaturan lokal akan dikembalikan ke nilai awal prototipe."
+        confirmText="Reset pengaturan"
+        cancelText="Batal"
+        variant="danger"
+      />
     </div>
   );
 }
